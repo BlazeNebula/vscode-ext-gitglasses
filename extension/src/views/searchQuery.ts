@@ -9,6 +9,7 @@
 //   sha:1a2b3c4                    a commit id prefix
 // Values with spaces take double quotes, and a lone hex string is a sha.
 
+import { t } from '../system/l10n';
 import { isFullOrAbbreviatedSha } from './viewLogic';
 
 export interface CommitSearchQuery {
@@ -103,7 +104,7 @@ export function resolveDay(value: string, now: Date): string | undefined {
 
 export function parseSearchInput(input: string, now: Date = new Date()): ParsedSearch {
   const trimmed = input.trim();
-  if (trimmed === '') return { ok: false, error: 'Type something to search for.' };
+  if (trimmed === '') return { ok: false, error: t('Type something to search for.') };
   if (isFullOrAbbreviatedSha(trimmed)) return { ok: true, query: { sha: trimmed } };
 
   const query: CommitSearchQuery = {};
@@ -120,14 +121,14 @@ export function parseSearchInput(input: string, now: Date = new Date()): ParsedS
       if (text !== '') words.push(text);
       continue;
     }
-    if (value === '') return { ok: false, error: `"${token.key}:" needs a value.` };
+    if (value === '') return { ok: false, error: t('"{0}:" needs a value.', token.key ?? '') };
     switch (key) {
       case 'author':
         query.author = value;
         break;
       case 'sha':
         if (!/^[0-9a-f]{4,64}$/i.test(value)) {
-          return { ok: false, error: `"${value}" is not a commit id.` };
+          return { ok: false, error: t('"{0}" is not a commit id.', value) };
         }
         query.sha = value;
         break;
@@ -151,7 +152,10 @@ export function parseSearchInput(input: string, now: Date = new Date()): ParsedS
         if (!day) {
           return {
             ok: false,
-            error: `"${value}" is not a date: use YYYY-MM-DD, today, yesterday, or a span such as 30d, 2w, 6m or 1y.`,
+            error: t(
+              '"{0}" is not a date: use YYYY-MM-DD, today, yesterday, or a span such as 30d, 2w, 6m or 1y.',
+              value,
+            ),
           };
         }
         if (key === 'after') query.since = day;
@@ -164,11 +168,11 @@ export function parseSearchInput(input: string, now: Date = new Date()): ParsedS
   if (query.sha && needsGitLog(query)) {
     return {
       ok: false,
-      error: 'A commit id cannot be combined with change, diff, file or date criteria.',
+      error: t('A commit id cannot be combined with change, diff, file or date criteria.'),
     };
   }
   if (query.since && query.until && query.since >= query.until) {
-    return { ok: false, error: 'The "after" date must be earlier than the "before" date.' };
+    return { ok: false, error: t('The "after" date must be earlier than the "before" date.') };
   }
   return { ok: true, query };
 }
@@ -209,18 +213,18 @@ export function inDateWindow(query: CommitSearchQuery, commitTime: number): bool
  *  result headers: 'matching "crash" by alice since 2025-01-01'. */
 export function describeQuery(query: CommitSearchQuery): string {
   const parts: string[] = [];
-  if (query.text) parts.push(`matching "${query.text}"`);
-  if (query.author) parts.push(`by ${query.author}`);
+  if (query.text) parts.push(t('matching "{0}"', query.text));
+  if (query.author) parts.push(t('by {0}', query.author));
   if (query.content) {
     parts.push(
       query.contentMode === 'regex'
-        ? `changing lines matching /${query.content}/`
-        : `adding or removing "${query.content}"`,
+        ? t('changing lines matching /{0}/', query.content)
+        : t('adding or removing "{0}"', query.content),
     );
   }
-  if (query.path) parts.push(`in ${query.path}`);
-  if (query.since) parts.push(`since ${query.since}`);
-  if (query.until) parts.push(`before ${query.until}`);
-  if (query.sha) parts.push(`sha ${query.sha}`);
-  return parts.length > 0 ? parts.join(' ') : 'in all history';
+  if (query.path) parts.push(t('in {0}', query.path));
+  if (query.since) parts.push(t('since {0}', query.since));
+  if (query.until) parts.push(t('before {0}', query.until));
+  if (query.sha) parts.push(t('sha {0}', query.sha));
+  return parts.length > 0 ? parts.join(' ') : t('in all history');
 }

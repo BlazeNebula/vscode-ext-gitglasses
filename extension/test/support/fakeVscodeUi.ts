@@ -32,6 +32,9 @@ export const Uri = {
 
 export const ProgressLocation = { SourceControl: 1, Window: 10, Notification: 15 } as const;
 
+/** The editor's language decides which webview dictionary a panel loads. */
+export const env = { language: 'en' };
+
 export class ThemeIcon {
   constructor(readonly id: string) {}
 }

@@ -3,6 +3,7 @@
 // which next steps to offer, from the GitErrorData the engine attaches.
 
 import type { GitErrorData, SequencerOperation } from '@gitglasses/protocol';
+import { t } from '../system/l10n';
 
 /** The GitErrorData an engine error carries, if any. */
 export function gitErrorData(error: unknown): GitErrorData | undefined {
@@ -61,12 +62,12 @@ export function operationActions(
   operation: SequencerOperation | undefined,
   options: { canContinue?: boolean } = {},
 ): FailurePresentation['actions'] {
-  const label = operationLabel(operation);
-  if (!label) return [];
+  const name = operationLabel(operation);
+  if (!name) return [];
   const actions: FailurePresentation['actions'] = [];
-  if (options.canContinue !== false) actions.push({ label: 'Continue', action: 'continue' });
-  if (operation !== 'merge') actions.push({ label: 'Skip Commit', action: 'skip' });
-  actions.push({ label: `Abort ${label}`, action: 'abort' });
+  if (options.canContinue !== false) actions.push({ label: t('Continue'), action: 'continue' });
+  if (operation !== 'merge') actions.push({ label: t('Skip Commit'), action: 'skip' });
+  actions.push({ label: t('Abort {0}', t(name)), action: 'abort' });
   return actions;
 }
 
@@ -81,9 +82,11 @@ export function describeFailure(
   options: { canRetry?: boolean } = {},
 ): FailurePresentation {
   const data = gitErrorData(error);
-  const where = data?.host ?? 'the remote';
-  const retry = options.canRetry ? [RETRY] : [];
-  const stoppedIn = operationLabel(data?.operation);
+  const where = data?.host ?? t('the remote');
+  const retry = options.canRetry ? [{ ...RETRY, label: t(RETRY.label) }] : [];
+  const showLog = { ...SHOW_LOG, label: t(SHOW_LOG.label) };
+  const stoppedName = operationLabel(data?.operation);
+  const stoppedIn = stoppedName === undefined ? undefined : t(stoppedName);
   const present = (
     message: string,
     actions: FailurePresentation['actions'],
@@ -91,9 +94,11 @@ export function describeFailure(
 
   if (data?.sshProgram === 'plink' && data.kind !== 'cancelled') {
     return present(
-      `${label} failed: git uses PuTTY's plink for ssh, and plink cannot ask for passwords or ` +
-        'passphrases here. Load your key into Pageant, or let git use OpenSSH.',
-      [...retry, SHOW_LOG],
+      t(
+        "{0} failed: git uses PuTTY's plink for ssh, and plink cannot ask for passwords or passphrases here. Load your key into Pageant, or let git use OpenSSH.",
+        label,
+      ),
+      [...retry, showLog],
     );
   }
   switch (data?.kind) {
@@ -103,80 +108,97 @@ export function describeFailure(
       // still in progress and waits to be finished or abandoned.
       if (stoppedIn) {
         return present(
-          `${stoppedIn} stopped before its commit was made: a prompt it needed, such as a ` +
-            `signing passphrase, was dismissed. Continue to be asked again, or abort the ` +
-            `${stoppedIn.toLowerCase()}.`,
-          [...operationActions(data.operation), SHOW_LOG],
+          t(
+            '{0} stopped before its commit was made: a prompt it needed, such as a signing passphrase, was dismissed. Continue to be asked again, or abort the {1}.',
+            stoppedIn,
+            stoppedIn.toLowerCase(),
+          ),
+          [...operationActions(data.operation), showLog],
         );
       }
-      return { message: `${label} cancelled.`, actions: [], silent: true };
+      return { message: t('{0} cancelled.', label), actions: [], silent: true };
     case 'auth':
       return present(
         data.partialClone
-          ? `${where} did not accept the credentials needed to download objects this partial clone left out.`
-          : `${label} failed: ${where} did not accept the credentials.`,
-        [...retry, SHOW_LOG],
+          ? t(
+              '{0} did not accept the credentials needed to download objects this partial clone left out.',
+              where,
+            )
+          : t('{0} failed: {1} did not accept the credentials.', label, where),
+        [...retry, showLog],
       );
     case 'hostKey':
       return present(
-        `${label} failed: the ssh host key of ${where} could not be verified. If the server's ` +
-          'key changed on purpose, remove its old entry from known_hosts; otherwise do not connect.',
-        [SHOW_LOG],
+        t(
+          "{0} failed: the ssh host key of {1} could not be verified. If the server's key changed on purpose, remove its old entry from known_hosts; otherwise do not connect.",
+          label,
+          where,
+        ),
+        [showLog],
       );
     case 'publickey':
       return present(
-        `${label} failed: the ssh server accepted none of your keys. Add your key to ssh-agent, ` +
-          'or register it with the server.',
-        [...retry, SHOW_LOG],
+        t(
+          '{0} failed: the ssh server accepted none of your keys. Add your key to ssh-agent, or register it with the server.',
+          label,
+        ),
+        [...retry, showLog],
       );
     case 'signing':
       return present(
-        `${label} failed: the commit could not be signed. For a gpg key with a passphrase, set ` +
-          'up a graphical pinentry (pinentry-program in gpg-agent.conf) or unlock the key in ' +
-          'gpg-agent; for an ssh key, add it to ssh-agent.',
-        [...operationActions(data.operation), ...(data.operation ? [] : retry), SHOW_LOG],
+        t(
+          '{0} failed: the commit could not be signed. For a gpg key with a passphrase, set up a graphical pinentry (pinentry-program in gpg-agent.conf) or unlock the key in gpg-agent; for an ssh key, add it to ssh-agent.',
+          label,
+        ),
+        [...operationActions(data.operation), ...(data.operation ? [] : retry), showLog],
       );
     case 'rejected':
       return present(
-        `${label} was rejected: the remote branch has commits you do not have. Pull them, then ` +
-          'push again.',
-        [{ label: 'Pull', action: 'pull' }, SHOW_LOG],
+        t(
+          '{0} was rejected: the remote branch has commits you do not have. Pull them, then push again.',
+          label,
+        ),
+        [{ label: t('Pull'), action: 'pull' }, showLog],
       );
     case 'noUpstream':
-      return present(`${label} failed: the branch tracks no remote branch. Publish it first.`, [
-        { label: 'Publish Branch', action: 'publish' },
-      ]);
+      return present(
+        t('{0} failed: the branch tracks no remote branch. Publish it first.', label),
+        [{ label: t('Publish Branch'), action: 'publish' }],
+      );
     case 'noRemote':
       return present(
-        'This repository has no remote to publish to. Add one with `git remote add`, then try ' +
-          'again.',
+        t(
+          'This repository has no remote to publish to. Add one with `git remote add`, then try again.',
+        ),
         [],
       );
     case 'network':
-      return present(`${label} failed: could not reach ${where}.`, [...retry, SHOW_LOG]);
+      return present(t('{0} failed: could not reach {1}.', label, where), [...retry, showLog]);
     case 'timeout':
-      return present(`${label} took too long and was stopped.`, [...retry, SHOW_LOG]);
+      return present(t('{0} took too long and was stopped.', label), [...retry, showLog]);
     case 'divergent':
-      return present(`${label} failed: your branch and its remote branch have diverged.`, [
-        { label: 'Pull', action: 'pull' },
-        SHOW_LOG,
+      return present(t('{0} failed: your branch and its remote branch have diverged.', label), [
+        { label: t('Pull'), action: 'pull' },
+        showLog,
       ]);
     case 'emptyCommit':
       return present(
-        `${stoppedIn ?? label} stopped: the commit is already applied, so picking it would ` +
-          'change nothing.',
-        [...operationActions(data.operation, { canContinue: false }), SHOW_LOG],
+        t(
+          '{0} stopped: the commit is already applied, so picking it would change nothing.',
+          stoppedIn ?? label,
+        ),
+        [...operationActions(data.operation, { canContinue: false }), showLog],
       );
     default:
       break;
   }
   if (stoppedIn) {
-    return present(`${stoppedIn} stopped: ${gitMessage(error)}`, [
+    return present(t('{0} stopped: {1}', stoppedIn, gitMessage(error)), [
       ...operationActions(data?.operation),
-      SHOW_LOG,
+      showLog,
     ]);
   }
-  return present(`${label} failed: ${gitMessage(error)}`, [...retry, SHOW_LOG]);
+  return present(t('{0} failed: {1}', label, gitMessage(error)), [...retry, showLog]);
 }
 
 /** A way to reconcile a diverged branch, as the pull picker offers it. */
@@ -192,28 +214,28 @@ export interface PullChoice {
 export function divergedPullChoices(): PullChoice[] {
   return [
     {
-      label: '$(git-merge) Merge',
+      label: t('$(git-merge) Merge'),
       description: 'git pull --no-rebase',
-      detail: 'Combine both histories with a merge commit.',
+      detail: t('Combine both histories with a merge commit.'),
       strategy: 'merge',
       remember: false,
     },
     {
-      label: '$(git-commit) Rebase',
+      label: t('$(git-commit) Rebase'),
       description: 'git pull --rebase',
-      detail: 'Replay your commits on top of the remote branch.',
+      detail: t('Replay your commits on top of the remote branch.'),
       strategy: 'rebase',
       remember: false,
     },
     {
-      label: 'Always Merge in This Repository',
-      description: 'sets pull.rebase false',
+      label: t('Always Merge in This Repository'),
+      description: t('sets pull.rebase false'),
       strategy: 'merge',
       remember: true,
     },
     {
-      label: 'Always Rebase in This Repository',
-      description: 'sets pull.rebase true',
+      label: t('Always Rebase in This Repository'),
+      description: t('sets pull.rebase true'),
       strategy: 'rebase',
       remember: true,
     },
@@ -226,27 +248,27 @@ export function pullVariants(): (Omit<PullChoice, 'strategy'> & {
 })[] {
   return [
     {
-      label: 'Pull',
+      label: t('Pull'),
       description: 'git pull --autostash',
-      detail: "Uses the repository's configured way of reconciling a diverged branch.",
+      detail: t("Uses the repository's configured way of reconciling a diverged branch."),
       remember: false,
     },
     {
-      label: 'Pull (Merge)',
+      label: t('Pull (Merge)'),
       description: 'git pull --no-rebase',
       strategy: 'merge',
       remember: false,
     },
     {
-      label: 'Pull (Rebase)',
+      label: t('Pull (Rebase)'),
       description: 'git pull --rebase',
       strategy: 'rebase',
       remember: false,
     },
     {
-      label: 'Pull (Fast-forward Only)',
+      label: t('Pull (Fast-forward Only)'),
       description: 'git pull --ff-only',
-      detail: 'Stops instead of merging or rebasing when the branches diverged.',
+      detail: t('Stops instead of merging or rebasing when the branches diverged.'),
       strategy: 'ff-only',
       remember: false,
     },

@@ -1,6 +1,7 @@
 // Pure helpers behind the details view (no DOM), so they are unit-testable.
 
 import type { CommitFileChange, DetailsView, FileChange } from './ipc';
+import { t } from '../shared/i18n';
 
 /** One row of a changed-file list. */
 export interface FileEntry {
@@ -35,7 +36,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 /** Spoken name of a status letter. */
 export function statusLabel(status: string): string {
-  return STATUS_LABELS[status] ?? status;
+  return t(STATUS_LABELS[status] ?? status);
 }
 
 /** A path split into its file name and the directory holding it ('' at the
@@ -64,7 +65,12 @@ export function changeSummary(
     additions += file.additions;
     deletions += file.deletions;
   }
-  const text = total === 0 ? 'No files changed' : `${total} file${total === 1 ? '' : 's'} changed`;
+  const text =
+    total === 0
+      ? t('No files changed')
+      : total === 1
+        ? t('{0} file changed', total)
+        : t('{0} files changed', total);
   return { text, additions, deletions };
 }
 
@@ -77,7 +83,7 @@ function entry(file: FileChange | CommitFileChange): FileEntry {
     additions: file.additions,
     deletions: file.deletions,
     binary,
-    stats: binary ? 'binary' : `+${file.additions} −${file.deletions}`,
+    stats: binary ? t('binary') : `+${file.additions} −${file.deletions}`,
     file,
   };
 }
@@ -108,14 +114,14 @@ export interface FileGroup {
 export function wipFileEntries(view: Extract<DetailsView, { kind: 'wip' }>): FileGroup[] {
   const groups: FileGroup[] = [
     {
-      title: 'Merge Changes',
+      title: t('Merge Changes'),
       untracked: false,
       entries: view.conflicted.map((path) => ({ path, status: 'U', file: { path, status: 'U' } })),
     },
-    { title: 'Staged Changes', untracked: false, entries: view.staged.map(wipEntry) },
-    { title: 'Changes', untracked: false, entries: view.unstaged.map(wipEntry) },
+    { title: t('Staged Changes'), untracked: false, entries: view.staged.map(wipEntry) },
+    { title: t('Changes'), untracked: false, entries: view.unstaged.map(wipEntry) },
     {
-      title: 'Untracked',
+      title: t('Untracked'),
       untracked: true,
       entries: view.untracked.map((path) => ({ path, status: '?', file: { path, status: '?' } })),
     },

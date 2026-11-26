@@ -2,10 +2,10 @@
 // method matrix and the watch-fallback change detection are unit-testable.
 
 import { EngineCapabilities, RESTRICTED_MODE_METHODS } from '@gitglasses/protocol';
+import { t } from '../system/l10n';
 
 /** User-facing explanation for gitCli-gated features. */
-export const CLI_UNAVAILABLE_MESSAGE =
-  'Requires the git CLI — not available in this engine build';
+export const CLI_UNAVAILABLE_MESSAGE = 'Requires the git CLI — not available in this engine build';
 
 /** User-facing explanation for features Restricted Mode turns off. */
 export const RESTRICTED_MESSAGE =
@@ -39,10 +39,7 @@ export function requiresGitCli(method: string): boolean {
  *  only RESTRICTED_MODE_METHODS. Unknown capabilities (before the initialize
  *  handshake) mean "allow" — the engine's -32003 or -32004 answer is the
  *  backstop. */
-export function isMethodAvailable(
-  caps: EngineCapabilities | undefined,
-  method: string,
-): boolean {
+export function isMethodAvailable(caps: EngineCapabilities | undefined, method: string): boolean {
   if (caps === undefined) return true;
   if (caps.restricted === true) return RESTRICTED_MODE_SERVED.has(method);
   if (!requiresGitCli(method)) return true;
@@ -51,7 +48,7 @@ export function isMethodAvailable(
 
 /** Why isMethodAvailable() said no, for the user. */
 export function unavailableMessage(caps: EngineCapabilities | undefined): string {
-  return caps?.restricted === true ? RESTRICTED_MESSAGE : CLI_UNAVAILABLE_MESSAGE;
+  return caps?.restricted === true ? t(RESTRICTED_MESSAGE) : t(CLI_UNAVAILABLE_MESSAGE);
 }
 
 /** HEAD-oid change detection for the watch:false fallback poller. Records the

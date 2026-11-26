@@ -1,10 +1,6 @@
 import * as vscode from 'vscode';
-import {
-  AiProvider,
-  AI_PROVIDER_LABELS,
-  CancellationLike,
-  CompletionRequest,
-} from '../aiProvider';
+import { AiProvider, AI_PROVIDER_LABELS, CancellationLike, CompletionRequest } from '../aiProvider';
+import { t } from '../../system/l10n';
 
 export const COPILOT_CHAT_EXTENSION_ID = 'GitHub.copilot-chat';
 
@@ -46,11 +42,15 @@ export async function availableChatModels(): Promise<vscode.LanguageModelChat[]>
 /** Why no model is available, in terms of what this editor can actually do. */
 export function noModelMessage(copilotInstalled: boolean, wanted: string | undefined): string {
   if (wanted) {
-    return `No VS Code language model matches "${wanted}" (gitglasses.ai.vscodeLm.model).`;
+    return t('No VS Code language model matches "{0}" (gitglasses.ai.vscodeLm.model).', wanted);
   }
   return copilotInstalled
-    ? 'GitHub Copilot Chat is installed but offers no language model yet; sign in to Copilot, or choose another AI provider.'
-    : 'This editor offers no language models to extensions. Choose another AI provider: a local Ollama model, or your own API key.';
+    ? t(
+        'GitHub Copilot Chat is installed but offers no language model yet; sign in to Copilot, or choose another AI provider.',
+      )
+    : t(
+        'This editor offers no language models to extensions. Choose another AI provider: a local Ollama model, or your own API key.',
+      );
 }
 
 /** The editor's Language Model API: zero-config wherever an extension (such
@@ -84,7 +84,7 @@ export class VsCodeLmProvider implements AiProvider {
     );
     let out = '';
     for await (const chunk of response.text) out += chunk;
-    if (!out) throw new Error('AI response contained no completion text');
+    if (!out) throw new Error(t('AI response contained no completion text'));
     return out;
   }
 }

@@ -7,6 +7,7 @@
 import * as vscode from 'vscode';
 import * as path from 'node:path';
 import { RepositoryService, defaultCaseInsensitive, repoName, sameRoot } from './repositoryService';
+import { t } from '../system/l10n';
 import {
   DEFAULT_SCAN_SETTINGS,
   DiscoveryHost,
@@ -255,7 +256,7 @@ export class ActiveRepoManager implements vscode.Disposable {
     );
     if (!repo) {
       void vscode.window.showWarningMessage(
-        `GitGlasses: no repository in this workspace is rooted at ${rootPath}.`,
+        t('GitGlasses: no repository in this workspace is rooted at {0}.', rootPath),
       );
       return;
     }
@@ -266,12 +267,12 @@ export class ActiveRepoManager implements vscode.Disposable {
   async pick(): Promise<void> {
     const all = await this.all();
     if (all.length === 0) {
-      void vscode.window.showWarningMessage('GitGlasses: no git repository in this workspace.');
+      void vscode.window.showWarningMessage(t('GitGlasses: no git repository in this workspace.'));
       return;
     }
     if (all.length === 1) {
       void vscode.window.showInformationMessage(
-        `GitGlasses: '${all[0].name}' is the only repository in this workspace.`,
+        t("GitGlasses: '{0}' is the only repository in this workspace.", all[0].name),
       );
       return;
     }
@@ -279,11 +280,11 @@ export class ActiveRepoManager implements vscode.Disposable {
     const picked = await vscode.window.showQuickPick(
       all.map((repo) => ({
         label: repo.name,
-        description: active && sameRoot(active.rootPath, repo.rootPath) ? 'active' : undefined,
+        description: active && sameRoot(active.rootPath, repo.rootPath) ? t('active') : undefined,
         detail: repo.rootPath,
         rootPath: repo.rootPath,
       })),
-      { placeHolder: 'Repository GitGlasses acts on' },
+      { placeHolder: t('Repository GitGlasses acts on') },
     );
     if (!picked) return;
     await this.setActive(picked.rootPath);

@@ -4,6 +4,7 @@
 import { CommitSummaryInfo, FileHistoryEntry } from '@gitglasses/protocol';
 import { shortSha } from '@gitglasses/protocol/sha';
 import { relativeTime } from '../system/dates';
+import { t } from '../system/l10n';
 
 /** Commits (or history entries) per page in the tree views. */
 export const PAGE_SIZE = 50;
@@ -127,9 +128,7 @@ export function aggregateContributors(
       }
     }
   }
-  return [...byEmail.values()].sort(
-    (a, b) => b.count - a.count || a.name.localeCompare(b.name),
-  );
+  return [...byEmail.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
 /**
@@ -138,14 +137,16 @@ export function aggregateContributors(
  * totals, so the view says which it shows.
  */
 export function contributorWindowLabel(sampled: number, complete: boolean): string {
-  if (complete) return `All ${sampled} commit${sampled === 1 ? '' : 's'}`;
-  return `Last ${sampled} commit${sampled === 1 ? '' : 's'}`;
+  if (complete) {
+    return sampled === 1 ? t('All {0} commit', sampled) : t('All {0} commits', sampled);
+  }
+  return sampled === 1 ? t('Last {0} commit', sampled) : t('Last {0} commits', sampled);
 }
 
 /** A contributor's share of the window, for the tooltip. */
 export function contributorShare(count: number, sampled: number, complete: boolean): string {
-  const commits = `${count} commit${count === 1 ? '' : 's'}`;
-  return complete ? `${commits} of ${sampled}` : `${commits} in the last ${sampled}`;
+  const commits = count === 1 ? t('{0} commit', count) : t('{0} commits', count);
+  return complete ? t('{0} of {1}', commits, sampled) : t('{0} in the last {1}', commits, sampled);
 }
 
 // --- Terminal sha detection -------------------------------------------------

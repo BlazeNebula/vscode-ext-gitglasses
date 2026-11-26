@@ -4,6 +4,7 @@
 // same channels (files, gists, snippets, clipboard) as a plain envelope.
 
 import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'node:crypto';
+import { t } from '../system/l10n';
 
 const FORMAT = 'gitglasses-patch-encrypted';
 const VERSION = 1;
@@ -138,11 +139,11 @@ export function isEncryptedEnvelope(text: string): boolean {
 export async function decryptEnvelope(text: string, passphrase: string): Promise<string> {
   const container = parseContainer(text);
   if (!container) {
-    throw new EnvelopeFormatError('not a GitGlasses encrypted patch envelope');
+    throw new EnvelopeFormatError(t('not a GitGlasses encrypted patch envelope'));
   }
   const { N, r, p } = container.kdf;
   if (!kdfParamsSupported({ N, r, p })) {
-    throw new EnvelopeFormatError('the envelope requests unsupported key-derivation parameters');
+    throw new EnvelopeFormatError(t('the envelope requests unsupported key-derivation parameters'));
   }
   const salt = Buffer.from(container.kdf.salt, 'base64');
   const iv = Buffer.from(container.iv, 'base64');
@@ -154,6 +155,6 @@ export async function decryptEnvelope(text: string, passphrase: string): Promise
   try {
     return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
   } catch {
-    throw new Error('wrong passphrase (or the envelope was modified in transit)');
+    throw new Error(t('wrong passphrase (or the envelope was modified in transit)'));
   }
 }

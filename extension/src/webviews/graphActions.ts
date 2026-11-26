@@ -19,6 +19,7 @@ import {
   confirmStashDrop,
 } from '../commands/confirmations';
 import { confirmDestructive, errorMessage, setStatus, showConflictGuidance } from '../commands/ui';
+import { t } from '../system/l10n';
 import { allowedDespiteConflicts } from '../commands/conflictGuard';
 import type { GraphActionId, WebviewToHostMessage } from '../../webviews-src/graph/ipc';
 import { localNameFor } from './graphHostLogic';
@@ -133,7 +134,7 @@ function gate(engine: EngineClient, method: string | undefined, label: string): 
   const caps = engine.capabilities();
   if (method === undefined || isMethodAvailable(caps, method)) return true;
   void vscode.window.showWarningMessage(
-    `GitGlasses: cannot ${label}. ${unavailableMessage(caps)}.`,
+    t('GitGlasses: cannot {0}. {1}.', t(label), unavailableMessage(caps)),
   );
   return false;
 }
@@ -157,7 +158,11 @@ export async function runRowAction(
   const needed = rowKindFor(action);
   if (needed && (shas.length === 0 || shas.some((sha) => kinds.get(sha) !== needed))) {
     void vscode.window.showWarningMessage(
-      `GitGlasses: cannot ${label} here: it applies to ${needed === 'stash' ? 'stashes' : 'commits'} only.`,
+      t(
+        'GitGlasses: cannot {0} here: it applies to {1} only.',
+        t(label),
+        needed === 'stash' ? t('stashes') : t('commits'),
+      ),
     );
     return;
   }
@@ -184,7 +189,7 @@ export async function runRowAction(
         break;
       case 'switchDetached':
         await engine.request('mutate/switch', { repoId, ref: sha });
-        setStatus(`Checked out ${shortSha(sha)} (detached HEAD)`);
+        setStatus(t('Checked out {0} (detached HEAD)', shortSha(sha)));
         break;
       case 'cherryPick': {
         // The webview sends selection newest-first; apply oldest-first.
@@ -192,14 +197,24 @@ export async function runRowAction(
         if (!(await confirmDestructive(confirmCherryPick(ordered)))) return;
         const { conflicts } = await engine.request('mutate/cherryPick', { repoId, shas: ordered });
         if (conflicts) showConflictGuidance('Cherry-pick');
-        else setStatus(`Cherry-picked ${ordered.length} commit${ordered.length === 1 ? '' : 's'}`);
+        else
+          setStatus(
+            ordered.length === 1
+              ? t('Cherry-picked {0} commit', ordered.length)
+              : t('Cherry-picked {0} commits', ordered.length),
+          );
         break;
       }
       case 'revert': {
         if (!(await confirmDestructive(confirmRevert(shas)))) return;
         const { conflicts } = await engine.request('mutate/revert', { repoId, shas });
         if (conflicts) showConflictGuidance('Revert');
-        else setStatus(`Reverted ${shas.length} commit${shas.length === 1 ? '' : 's'}`);
+        else
+          setStatus(
+            shas.length === 1
+              ? t('Reverted {0} commit', shas.length)
+              : t('Reverted {0} commits', shas.length),
+          );
         break;
       }
       case 'reset':
@@ -226,7 +241,9 @@ export async function runRowAction(
     // A merge, cherry-pick, revert or rebase that git stopped half-way
     // offers to continue, skip or abort it instead.
     if (reportIfStopped(error)) return;
-    void vscode.window.showErrorMessage(`GitGlasses: ${label} failed: ${errorMessage(error)}`);
+    void vscode.window.showErrorMessage(
+      t('GitGlasses: {0} failed: {1}', t(label), errorMessage(error)),
+    );
   }
 }
 
@@ -280,27 +297,30 @@ export async function runRefAction(
     // A merge, cherry-pick, revert or rebase that git stopped half-way
     // offers to continue, skip or abort it instead.
     if (reportIfStopped(error)) return;
-    void vscode.window.showErrorMessage(`GitGlasses: ${label} failed: ${errorMessage(error)}`);
+    void vscode.window.showErrorMessage(
+      t('GitGlasses: {0} failed: {1}', t(label), errorMessage(error)),
+    );
   }
 }
 
 async function createBranchAt(ctx: GraphActionContext, sha: string, at: string): Promise<void> {
   const name = await vscode.window.showInputBox({
-    prompt: `Branch name (created at ${at})`,
-    validateInput: (value) => (value.trim() ? undefined : 'Branch name is required'),
+    prompt: t('Branch name (created at {0})', at),
+    validateInput: (value) => (value.trim() ? undefined : t('Branch name is required')),
   });
   if (!name?.trim()) return;
-  const mode = await vscode.window.showQuickPick(['Create', 'Create and Switch'], {
-    placeHolder: `Create '${name.trim()}' at ${at}`,
+  const createAndSwitchLabel = t('Create and Switch');
+  const mode = await vscode.window.showQuickPick([t('Create'), createAndSwitchLabel], {
+    placeHolder: t("Create '{0}' at {1}", name.trim(), at),
   });
   if (!mode) return;
   await ctx.engine.request('mutate/branchCreate', {
     repoId: ctx.repoId,
     name: name.trim(),
     startPoint: sha,
-    checkout: mode === 'Create and Switch',
+    checkout: mode === createAndSwitchLabel,
   });
-  setStatus(`Created branch '${name.trim()}' at ${at}`);
+  setStatus(t("Created branch '{0}' at {1}", name.trim(), at));
 }
 
 async function mergeRef(ctx: GraphActionContext, ref: string, label: string): Promise<void> {
@@ -308,22 +328,26 @@ async function mergeRef(ctx: GraphActionContext, ref: string, label: string): Pr
   if (!(await confirmDestructive(confirmMerge(label, branch.name)))) return;
   const { conflicts } = await ctx.engine.request('mutate/merge', { repoId: ctx.repoId, ref });
   if (conflicts) showConflictGuidance('Merge');
-  else setStatus(`Merged ${label} into '${branch.name}'`);
+  else setStatus(t("Merged {0} into '{1}'", label, branch.name));
 }
 
 async function resetTo(ctx: GraphActionContext, sha: string): Promise<void> {
   const branch = (await currentBranch(ctx)).name;
   const mode = await vscode.window.showQuickPick(
     [
-      { label: 'Soft', description: 'keep index and working tree', mode: 'soft' as const },
-      { label: 'Mixed', description: 'reset index, keep working tree', mode: 'mixed' as const },
+      { label: t('Soft'), description: t('keep index and working tree'), mode: 'soft' as const },
       {
-        label: 'Hard',
-        description: 'discard index and working tree changes',
+        label: t('Mixed'),
+        description: t('reset index, keep working tree'),
+        mode: 'mixed' as const,
+      },
+      {
+        label: t('Hard'),
+        description: t('discard index and working tree changes'),
         mode: 'hard' as const,
       },
     ],
-    { placeHolder: `Reset '${branch}' to ${shortSha(sha)}` },
+    { placeHolder: t("Reset '{0}' to {1}", branch, shortSha(sha)) },
   );
   if (!mode) return;
   if (
@@ -333,7 +357,7 @@ async function resetTo(ctx: GraphActionContext, sha: string): Promise<void> {
     return;
   }
   await ctx.engine.request('mutate/reset', { repoId: ctx.repoId, ref: sha, mode: mode.mode });
-  setStatus(`Reset '${branch}' to ${shortSha(sha)} (${mode.mode})`);
+  setStatus(t("Reset '{0}' to {1} ({2})", branch, shortSha(sha), mode.mode));
 }
 
 async function checkoutRef(ctx: GraphActionContext, ref: GraphRef): Promise<void> {
@@ -348,7 +372,7 @@ async function checkoutRef(ctx: GraphActionContext, ref: GraphRef): Promise<void
     );
     if (refs.branches.some((branch) => branch.name === local)) {
       await engine.request('mutate/switch', { repoId, ref: local });
-      setStatus(`Switched to '${local}'`);
+      setStatus(t("Switched to '{0}'", local));
       return;
     }
     await engine.request('mutate/branchCreate', {
@@ -357,24 +381,26 @@ async function checkoutRef(ctx: GraphActionContext, ref: GraphRef): Promise<void
       startPoint: ref.name,
       checkout: true,
     });
-    setStatus(`Created '${local}' tracking '${ref.name}'`);
+    setStatus(t("Created '{0}' tracking '{1}'", local, ref.name));
     return;
   }
   await engine.request('mutate/switch', { repoId, ref: ref.name });
   setStatus(
-    ref.kind === 'tag' ? `Checked out ${ref.name} (detached HEAD)` : `Switched to '${ref.name}'`,
+    ref.kind === 'tag'
+      ? t('Checked out {0} (detached HEAD)', ref.name)
+      : t("Switched to '{0}'", ref.name),
   );
 }
 
 async function stashChanges(ctx: GraphActionContext): Promise<void> {
-  const message = await vscode.window.showInputBox({ prompt: 'Stash message (optional)' });
+  const message = await vscode.window.showInputBox({ prompt: t('Stash message (optional)') });
   if (message === undefined) return;
   const untracked = await vscode.window.showQuickPick(
     [
-      { label: 'Tracked Changes', includeUntracked: false },
-      { label: 'Tracked and Untracked Changes', includeUntracked: true },
+      { label: t('Tracked Changes'), includeUntracked: false },
+      { label: t('Tracked and Untracked Changes'), includeUntracked: true },
     ],
-    { placeHolder: 'What to stash' },
+    { placeHolder: t('What to stash') },
   );
   if (!untracked) return;
   await ctx.engine.request('stash/push', {
@@ -382,7 +408,7 @@ async function stashChanges(ctx: GraphActionContext): Promise<void> {
     message: message.trim() || undefined,
     includeUntracked: untracked.includeUntracked,
   });
-  setStatus('Stashed changes');
+  setStatus(t('Stashed changes'));
 }
 
 async function stashAction(
@@ -395,17 +421,17 @@ async function stashAction(
   const { entries } = await engine.request('stash/list', { repoId });
   const entry = entries.find((candidate) => candidate.sha === sha);
   if (!entry) {
-    void vscode.window.showWarningMessage('GitGlasses: that stash no longer exists.');
+    void vscode.window.showWarningMessage(t('GitGlasses: that stash no longer exists.'));
     return;
   }
   if (action === 'stashDrop') {
     if (!(await confirmDestructive(confirmStashDrop(entry.index, entry.message)))) return;
     await engine.request('stash/drop', { repoId, index: entry.index });
-    setStatus(`Dropped stash@{${entry.index}}`);
+    setStatus(t('Dropped stash@{0}', entry.index));
     return;
   }
   const pop = action === 'stashPop';
   const { conflicts } = await engine.request('stash/apply', { repoId, index: entry.index, pop });
   if (conflicts) showConflictGuidance('Stash apply');
-  else setStatus(`${pop ? 'Popped' : 'Applied'} stash@{${entry.index}}`);
+  else setStatus(pop ? t('Popped stash@{0}', entry.index) : t('Applied stash@{0}', entry.index));
 }

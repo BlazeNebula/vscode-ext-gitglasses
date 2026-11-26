@@ -4,10 +4,11 @@
 
 import type { GraphRow, ProvenanceMark } from './ipc';
 import {
-  PROVENANCE_FILTERS,
+  provenanceFilters,
   type ProvenanceFilter,
   isProvenanceFilter,
 } from '../../src/provenance/provenanceLogic';
+import { t } from '../shared/i18n';
 
 export class GraphProvenance {
   /** Provenance is shown (gitglasses.provenance.enabled). */
@@ -19,10 +20,10 @@ export class GraphProvenance {
     private readonly select: HTMLSelectElement,
     onFilterChange: () => void,
   ) {
-    for (const option of PROVENANCE_FILTERS) {
+    for (const option of provenanceFilters()) {
       const element = document.createElement('option');
       element.value = option.value;
-      element.textContent = option.label;
+      element.textContent = t(option.label);
       select.append(element);
     }
     select.hidden = true;

@@ -6,6 +6,7 @@ import { ActiveRepo, discoverWorkspaceRepos } from '../model/activeRepo';
 import { errorMessage } from '../commands/ui';
 import { DiffSpec } from './viewLogic';
 import { reportFailure } from '../sync/syncCommands';
+import { t } from '../system/l10n';
 import { StateHost, ViewFailure, ViewState, failureLines, stateLines } from './viewStateContent';
 
 export type { ActiveRepo, ViewState };
@@ -37,7 +38,7 @@ export async function requireRepo(repos: RepositoryService): Promise<ActiveRepo 
     repo = undefined;
   }
   if (!repo) {
-    void vscode.window.showWarningMessage('GitGlasses: no git repository in this workspace.');
+    void vscode.window.showWarningMessage(t('GitGlasses: no git repository in this workspace.'));
   }
   return repo;
 }
@@ -131,10 +132,10 @@ export function messageNode(message: string): ViewNode {
 }
 
 export function loadMoreNode(loadMore: () => void): ViewNode {
-  const item = new vscode.TreeItem('Load more…', vscode.TreeItemCollapsibleState.None);
+  const item = new vscode.TreeItem(t('Load more…'), vscode.TreeItemCollapsibleState.None);
   item.iconPath = new vscode.ThemeIcon('ellipsis');
   item.contextValue = 'gitglassesLoadMore';
-  item.command = { command: 'gitglasses.loadMore', title: 'Load More', arguments: [loadMore] };
+  item.command = { command: 'gitglasses.loadMore', title: t('Load More'), arguments: [loadMore] };
   return { item };
 }
 

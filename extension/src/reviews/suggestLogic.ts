@@ -3,6 +3,7 @@
 // construction and the single-file fallback patch. No vscode imports.
 
 import type { PatchEnvelope } from '@gitglasses/protocol';
+import { t } from '../system/l10n';
 
 /** A vscode.Selection-shaped range: 0-based lines and characters. */
 export interface SelectionLike {
@@ -110,11 +111,11 @@ export function buildPatchCommentBody(options: PatchCommentOptions): string {
   const comment = options.comment?.trim();
   if (comment) parts.push(comment);
   const fence = fenceFor(options.replacement);
-  parts.push(`Proposed replacement:\n${fence}\n${options.replacement.replace(/\n$/, '')}\n${fence}`);
+  parts.push(
+    `Proposed replacement:\n${fence}\n${options.replacement.replace(/\n$/, '')}\n${fence}`,
+  );
   if (options.patchUrl) {
-    parts.push(
-      `Apply it with GitGlasses **Apply Patch** from this URL: ${options.patchUrl}`,
-    );
+    parts.push(`Apply it with GitGlasses **Apply Patch** from this URL: ${options.patchUrl}`);
   } else if (options.inlineEnvelope) {
     const envelope = options.inlineEnvelope.replace(/\n$/, '');
     const jsonFence = fenceFor(envelope);
@@ -282,10 +283,11 @@ export interface PatchUpload {
 export function patchUploadFor(providerId: string, host: string): PatchUpload | undefined {
   if (providerId !== 'github' && providerId !== 'github-enterprise') return undefined;
   return {
-    action: 'Upload Secret Gist and Comment',
-    where: `a secret gist on ${host}`,
-    visibility:
+    action: t('Upload Secret Gist and Comment'),
+    where: t('a secret gist on {0}', host),
+    visibility: t(
       'A secret gist is unlisted, but anyone with its link can read it, and the link is posted on the pull request.',
+    ),
   };
 }
 
@@ -299,9 +301,9 @@ export const PREVIEW_PATCH = 'Preview Patch';
  */
 export function fallbackButtons(upload: PatchUpload | undefined, canPreview: boolean): string[] {
   return [
-    upload ? 'Comment Only' : 'Post Comment',
+    upload ? t('Comment Only') : t('Post Comment'),
     ...(upload ? [upload.action] : []),
-    ...(canPreview ? [PREVIEW_PATCH] : []),
+    ...(canPreview ? [t(PREVIEW_PATCH)] : []),
   ];
 }
 
@@ -321,27 +323,47 @@ export interface FallbackConfirmInput {
 export function fallbackConfirmDetail(input: FallbackConfirmInput): string {
   const lines =
     input.startLine === input.endLine
-      ? `line ${input.startLine}`
-      : `lines ${input.startLine}-${input.endLine}`;
+      ? t('line {0}', input.startLine)
+      : t('lines {0}-{1}', input.startLine, input.endLine);
   const parts = [
-    `Pull request: ${input.pr.repo.owner}/${input.pr.repo.name}#${input.pr.number} "${input.pr.title}"`,
+    t(
+      'Pull request: {0}/{1}#{2} "{3}"',
+      input.pr.repo.owner,
+      input.pr.repo.name,
+      input.pr.number,
+      input.pr.title,
+    ),
   ];
   if (!input.patch) {
     parts.push(
-      `The comment carries the proposed replacement for ${input.path} (${lines}); no patch is attached.`,
+      t(
+        'The comment carries the proposed replacement for {0} ({1}); no patch is attached.',
+        input.path,
+        lines,
+      ),
     );
     return parts.join('\n\n');
   }
   parts.push(
-    `Patch: ${input.path}, ${lines} (+${input.patch.added} -${input.patch.removed}). ` +
-      'Nothing else from your working tree is included.',
+    t(
+      'Patch: {0}, {1} (+{2} -{3}). Nothing else from your working tree is included.',
+      input.path,
+      lines,
+      input.patch.added,
+      input.patch.removed,
+    ),
   );
   parts.push(
     input.upload
-      ? 'Comment Only puts the patch in the comment, visible to whoever can read the pull request. ' +
-          `${input.upload.action.replace(/ and Comment$/, '')} puts it in ${input.upload.where} instead. ` +
-          input.upload.visibility
-      : 'The patch goes into the comment itself, visible to whoever can read the pull request; nothing is uploaded anywhere else.',
+      ? t(
+          'Comment Only puts the patch in the comment, visible to whoever can read the pull request. {0} puts it in {1} instead. {2}',
+          input.upload.action.replace(/ and Comment$/, ''),
+          input.upload.where,
+          input.upload.visibility,
+        )
+      : t(
+          'The patch goes into the comment itself, visible to whoever can read the pull request; nothing is uploaded anywhere else.',
+        ),
   );
   const diff = input.patch.patch.replace(/\n$/, '').split('\n');
   const shown = diff.slice(0, CONFIRM_DIFF_LINES).join('\n');

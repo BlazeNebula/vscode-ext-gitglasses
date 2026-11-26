@@ -6,6 +6,7 @@ import * as vscode from 'vscode';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { t } from '../system/l10n';
 import {
   ConfigChangedError,
   addToClaudeCode,
@@ -76,13 +77,15 @@ function describeLaunch(launch: McpLaunch): string {
   const roots = launchGitRoots(launch);
   const read = launchReadRoots(launch);
   return [
-    `Runs: ${launch.command}${launch.env.ELECTRON_RUN_AS_NODE ? ' (as Node)' : ''}`,
-    `Script: ${launch.args[0]}`,
-    `Engine: ${launch.env.GITGLASSES_ENGINE}`,
+    launch.env.ELECTRON_RUN_AS_NODE
+      ? t('Runs: {0} (as Node)', launch.command)
+      : t('Runs: {0}', launch.command),
+    t('Script: {0}', launch.args[0]),
+    t('Engine: {0}', launch.env.GITGLASSES_ENGINE),
     roots.length > 0
-      ? `Git runs in: ${roots.join(', ')}`
-      : "Git runs nowhere: the agent's own project is read without running git.",
-    ...(read.length > 0 ? [`Also read without git: ${read.join(', ')}`] : []),
+      ? t('Git runs in: {0}', roots.join(', '))
+      : t("Git runs nowhere: the agent's own project is read without running git."),
+    ...(read.length > 0 ? [t('Also read without git: {0}', read.join(', '))] : []),
   ].join('\n');
 }
 
@@ -92,7 +95,7 @@ function shortened(diff: string): string {
     ? diff
     : [
         ...lines.slice(0, DIALOG_DIFF_LINES),
-        `… ${lines.length - DIALOG_DIFF_LINES} more lines in the diff editor`,
+        t('… {0} more lines in the diff editor', lines.length - DIALOG_DIFF_LINES),
       ].join('\n');
 }
 
@@ -127,24 +130,25 @@ export function registerMcpCommands(options: McpCommandOptions): vscode.Disposab
     const picked = await vscode.window.showQuickPick(
       [
         {
-          label: '$(lock) Read only, without running git',
-          description: 'recommended',
+          label: t('$(lock) Read only, without running git'),
+          description: t('recommended'),
           detail: readFolders
-            ? "Blame, history, status, diffs and branch comparisons of this workspace's folders " +
-              'and of any folders the agent shares'
-            : "Blame, history, status, diffs and branch comparisons of the agent's project",
+            ? t(
+                "Blame, history, status, diffs and branch comparisons of this workspace's folders and of any folders the agent shares",
+              )
+            : t("Blame, history, status, diffs and branch comparisons of the agent's project"),
           roots: { allow: [], read },
         },
         {
-          label: '$(unlock) Also run git in this workspace',
+          label: t('$(unlock) Also run git in this workspace'),
           description: roots.map((root) => path.basename(root)).join(', '),
-          detail: 'Adds file history, patches and code search; serves only these folders',
+          detail: t('Adds file history, patches and code search; serves only these folders'),
           roots: { allow: roots, read: [] },
         },
       ],
       {
-        title: 'GitGlasses MCP Server: where may the agent run git?',
-        placeHolder: 'git runs repository hooks and filters: allow it only where you trust them',
+        title: t('GitGlasses MCP Server: where may the agent run git?'),
+        placeHolder: t('git runs repository hooks and filters: allow it only where you trust them'),
         ignoreFocusOut: true,
       },
     );
@@ -157,7 +161,7 @@ export function registerMcpCommands(options: McpCommandOptions): vscode.Disposab
     const launch = await registration.launch(roots.allow, roots.read);
     if (!launch) {
       void vscode.window.showErrorMessage(
-        'GitGlasses: the MCP server cannot be started here; see the GitGlasses output for why.',
+        t('GitGlasses: the MCP server cannot be started here; see the GitGlasses output for why.'),
       );
     }
     return launch;
@@ -171,47 +175,58 @@ export function registerMcpCommands(options: McpCommandOptions): vscode.Disposab
     if (!claude) {
       // Nothing is written; the user adds the JSON themselves.
       await openUntitled(`${JSON.stringify(JSON.parse(entry), null, 2)}\n`, 'json');
+      const copyLabel = t('Copy JSON');
       const choice = await vscode.window.showInformationMessage(
-        "GitGlasses: Claude Code's CLI (claude) is not on PATH. Add this server yourself: " +
-          `run claude mcp add-json --scope user ${MCP_SERVER_NAME} '<this JSON>', or add it ` +
-          'under "mcpServers" in ~/.claude.json.',
-        'Copy JSON',
+        t(
+          "GitGlasses: Claude Code's CLI (claude) is not on PATH. Add this server yourself: run claude mcp add-json --scope user {0} '<this JSON>', or add it under \"mcpServers\" in ~/.claude.json.",
+          MCP_SERVER_NAME,
+        ),
+        copyLabel,
       );
-      if (choice === 'Copy JSON') await vscode.env.clipboard.writeText(entry);
+      if (choice === copyLabel) await vscode.env.clipboard.writeText(entry);
       return;
     }
+    const addLabel = t('Add');
     const confirmed = await vscode.window.showInformationMessage(
-      'Add the GitGlasses MCP server to Claude Code?',
+      t('Add the GitGlasses MCP server to Claude Code?'),
       {
         modal: true,
-        detail:
-          `This runs ${claude} mcp add-json --scope user ${MCP_SERVER_NAME} …, which makes ` +
-          'it available in all your projects and replaces any gitglasses server already in ' +
-          `your Claude Code user configuration.\n\n${describeLaunch(launch)}`,
+        detail: t(
+          'This runs {0} mcp add-json --scope user {1} …, which makes it available in all your projects and replaces any gitglasses server already in your Claude Code user configuration.\n\n{2}',
+          claude,
+          MCP_SERVER_NAME,
+          describeLaunch(launch),
+        ),
       },
-      'Add',
+      addLabel,
     );
-    if (confirmed !== 'Add') return;
+    if (confirmed !== addLabel) return;
     const result = await vscode.window.withProgress(
       {
         location: vscode.ProgressLocation.Notification,
-        title: 'Adding GitGlasses to Claude Code…',
+        title: t('Adding GitGlasses to Claude Code…'),
       },
       () => addToClaudeCode(claude, launch),
     );
     log(`MCP server: claude mcp add-json ${result.ok ? 'succeeded' : 'failed'}: ${result.output}`);
     if (result.ok) {
       void vscode.window.showInformationMessage(
-        `GitGlasses: ${result.replaced ? 'updated in' : 'added to'} Claude Code for all your ` +
-          'projects. New Claude Code sessions load it; /mcp in a session lists it.',
+        result.replaced
+          ? t(
+              'GitGlasses: updated in Claude Code for all your projects. New Claude Code sessions load it; /mcp in a session lists it.',
+            )
+          : t(
+              'GitGlasses: added to Claude Code for all your projects. New Claude Code sessions load it; /mcp in a session lists it.',
+            ),
       );
       return;
     }
+    const showJsonLabel = t('Show JSON');
     const choice = await vscode.window.showErrorMessage(
-      `GitGlasses: claude mcp add-json failed: ${result.output || 'no output'}`,
-      'Show JSON',
+      t('GitGlasses: claude mcp add-json failed: {0}', result.output || t('no output')),
+      showJsonLabel,
     );
-    if (choice === 'Show JSON')
+    if (choice === showJsonLabel)
       await openUntitled(`${JSON.stringify(JSON.parse(entry), null, 2)}\n`, 'json');
   };
 
@@ -226,52 +241,65 @@ export function registerMcpCommands(options: McpCommandOptions): vscode.Disposab
     } catch (error) {
       if (!(error instanceof CodexConfigConflict)) {
         void vscode.window.showErrorMessage(
-          `GitGlasses: could not read ${shown}: ${String(error)}`,
+          t('GitGlasses: could not read {0}: {1}', shown, String(error)),
         );
         return;
       }
       await openUntitled(codexServerToml(launch), 'toml');
       void vscode.window.showWarningMessage(
-        `GitGlasses: ${shown} already defines the gitglasses server in a form this command ` +
-          `does not rewrite (${error.message}). Replace it with the table shown by hand.`,
+        t(
+          'GitGlasses: {0} already defines the gitglasses server in a form this command does not rewrite ({1}). Replace it with the table shown by hand.',
+          shown,
+          error.message,
+        ),
       );
       return;
     }
     if (plan.after === plan.before) {
       void vscode.window.showInformationMessage(
-        `GitGlasses: ${shown} already has this MCP server.`,
+        t('GitGlasses: {0} already has this MCP server.', shown),
       );
       return;
     }
     const before = plan.existed
       ? vscode.Uri.file(file)
-      : previews.show('config.toml (none yet)', '');
-    const after = previews.show('config.toml (with GitGlasses)', plan.after);
+      : previews.show(t('config.toml (none yet)'), '');
+    const after = previews.show(t('config.toml (with GitGlasses)'), plan.after);
     await vscode.commands.executeCommand(
       'vscode.diff',
       before,
       after,
-      `${shown} ↔ with GitGlasses`,
+      t('{0} ↔ with GitGlasses', shown),
       {
         preview: true,
       },
     );
     const linked = plan.target !== file;
+    const writeLabel = t('Write');
+    const linkNote = linked
+      ? t(
+          '{0} is a link; the change is written to {1}, and the link stays.\n',
+          shown,
+          displayPath(plan.target),
+        )
+      : '';
+    const changeNote = plan.replaced
+      ? t('The existing gitglasses table is replaced')
+      : t('A gitglasses table is added');
     const confirmed = await vscode.window.showWarningMessage(
-      `Write the GitGlasses MCP server to ${shown}?`,
+      t('Write the GitGlasses MCP server to {0}?', shown),
       {
         modal: true,
-        detail:
-          (linked
-            ? `${shown} is a link; the change is written to ${displayPath(plan.target)}, ` +
-              'and the link stays.\n'
-            : '') +
-          `${plan.replaced ? 'The existing gitglasses table is replaced' : 'A gitglasses table is added'}; ` +
-          `nothing else in the file changes.\n\n${shortened(plan.diff)}`,
+        detail: t(
+          '{0}{1}; nothing else in the file changes.\n\n{2}',
+          linkNote,
+          changeNote,
+          shortened(plan.diff),
+        ),
       },
-      'Write',
+      writeLabel,
     );
-    if (confirmed !== 'Write') return;
+    if (confirmed !== writeLabel) return;
     try {
       writeCodexConfig(plan);
     } catch (error) {
@@ -280,18 +308,21 @@ export function registerMcpCommands(options: McpCommandOptions): vscode.Disposab
       const readOnlyLink = linked && (code === 'EACCES' || code === 'EPERM' || code === 'EROFS');
       const message =
         error instanceof ConfigChangedError
-          ? `${shown} changed while you were looking; run the command again.`
+          ? t('{0} changed while you were looking; run the command again.', shown)
           : readOnlyLink
-            ? `${shown} links to ${displayPath(plan.target)}, which cannot be written ` +
-              '(a dotfile manager may own it). Add the table shown where you manage that file.'
-            : `could not write ${shown}: ${String(error)}`;
-      void vscode.window.showErrorMessage(`GitGlasses: ${message}`);
+            ? t(
+                '{0} links to {1}, which cannot be written (a dotfile manager may own it). Add the table shown where you manage that file.',
+                shown,
+                displayPath(plan.target),
+              )
+            : t('could not write {0}: {1}', shown, String(error));
+      void vscode.window.showErrorMessage(t('GitGlasses: {0}', message));
       if (readOnlyLink) await openUntitled(codexServerToml(launch), 'toml');
       return;
     }
     log(`MCP server: wrote ${plan.target}`);
     void vscode.window.showInformationMessage(
-      `GitGlasses: added to Codex in ${shown}. New Codex sessions load it.`,
+      t('GitGlasses: added to Codex in {0}. New Codex sessions load it.', shown),
     );
   };
 
@@ -300,13 +331,14 @@ export function registerMcpCommands(options: McpCommandOptions): vscode.Disposab
     if (!launch) return;
     const json = mcpServersJson(launch);
     await vscode.env.clipboard.writeText(json);
+    const showConfigLabel = t('Show Config');
     const choice = await vscode.window.showInformationMessage(
-      'GitGlasses: MCP server config copied. Paste it into your agent\'s "mcpServers" ' +
-        'settings (Claude Desktop, Windsurf, Kiro, Theia AI and others). Its paths change ' +
-        'when GitGlasses updates; copy it again then.',
-      'Show Config',
+      t(
+        'GitGlasses: MCP server config copied. Paste it into your agent\'s "mcpServers" settings (Claude Desktop, Windsurf, Kiro, Theia AI and others). Its paths change when GitGlasses updates; copy it again then.',
+      ),
+      showConfigLabel,
     );
-    if (choice === 'Show Config') await openUntitled(json, 'json');
+    if (choice === showConfigLabel) await openUntitled(json, 'json');
   };
 
   return [

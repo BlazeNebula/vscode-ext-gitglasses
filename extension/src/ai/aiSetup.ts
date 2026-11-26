@@ -6,6 +6,7 @@
 // in vain.
 
 import * as vscode from 'vscode';
+import { t } from '../system/l10n';
 import {
   AI_PROVIDER_LABELS,
   aiSecretKey,
@@ -91,7 +92,10 @@ export async function setProvider(id: AiProviderId, log?: (line: string) => void
     (inspected?.workspaceFolderValue ?? inspected?.workspaceValue) !== id
   ) {
     void vscode.window.showWarningMessage(
-      `GitGlasses: saved ${AI_PROVIDER_LABELS[id]} as your AI provider, but this workspace's settings choose another with "gitglasses.ai.provider".`,
+      t(
+        'GitGlasses: saved {0} as your AI provider, but this workspace\'s settings choose another with "gitglasses.ai.provider".',
+        t(AI_PROVIDER_LABELS[id]),
+      ),
     );
   }
 }
@@ -102,8 +106,11 @@ export async function promptForKey(
   id: AiProviderId,
 ): Promise<boolean> {
   const key = await vscode.window.showInputBox({
-    title: `${AI_PROVIDER_LABELS[id]} API key`,
-    prompt: `Paste your ${AI_PROVIDER_LABELS[id]} API key. It is kept in the editor's secret storage.`,
+    title: t('{0} API key', t(AI_PROVIDER_LABELS[id])),
+    prompt: t(
+      "Paste your {0} API key. It is kept in the editor's secret storage.",
+      t(AI_PROVIDER_LABELS[id]),
+    ),
     password: true,
     ignoreFocusOut: true,
   });
@@ -119,7 +126,7 @@ export async function chooseProvider(
   options: { title?: string; log?: (line: string) => void } = {},
 ): Promise<AiProviderId | undefined> {
   const status = await vscode.window.withProgress(
-    { location: vscode.ProgressLocation.Window, title: 'GitGlasses: looking for AI providers' },
+    { location: vscode.ProgressLocation.Window, title: t('GitGlasses: looking for AI providers') },
     () => detectProviders(secrets),
   );
   const current = configuredProvider();
@@ -129,8 +136,8 @@ export async function chooseProvider(
       label: choice.id === current ? `$(check) ${choice.label}` : choice.label,
     })),
     {
-      title: options.title ?? 'Choose an AI provider for GitGlasses',
-      placeHolder: 'Where should GitGlasses AI requests go? You can change this later.',
+      title: options.title ?? t('Choose an AI provider for GitGlasses'),
+      placeHolder: t('Where should GitGlasses AI requests go? You can change this later.'),
       matchOnDescription: true,
       matchOnDetail: true,
       ignoreFocusOut: true,
@@ -144,8 +151,11 @@ export async function chooseProvider(
   if (id === 'ollama' && !status.ollama.reachable) {
     void vscode.window
       .showInformationMessage(
-        `GitGlasses: Ollama is not running at ${status.ollama.host}. Install it from ollama.com, pull a model (for example "ollama pull gemma4"), and start it.`,
-        'Open ollama.com',
+        t(
+          'GitGlasses: Ollama is not running at {0}. Install it from ollama.com, pull a model (for example "ollama pull gemma4"), and start it.',
+          status.ollama.host,
+        ),
+        t('Open ollama.com'),
       )
       .then((choice) => {
         if (choice) void vscode.env.openExternal(vscode.Uri.parse('https://ollama.com/download'));
@@ -164,14 +174,21 @@ async function readiness(
 ): Promise<{ ready: true } | { ready: false; reason: string; fix: string }> {
   if (isKeyedProvider(id)) {
     if ((await secrets.get(aiSecretKey(id))) !== undefined) return { ready: true };
-    return { ready: false, reason: `no ${AI_PROVIDER_LABELS[id]} API key is set.`, fix: SET_KEY };
+    return {
+      ready: false,
+      reason: t('no {0} API key is set.', t(AI_PROVIDER_LABELS[id])),
+      fix: SET_KEY,
+    };
   }
   if (id === 'ollama') {
     const ollama = ollamaProvider();
     if ((await ollama.listModels()) !== undefined) return { ready: true };
     return {
       ready: false,
-      reason: `Ollama is not running at ${ollama.host()}. Start it with "ollama serve", or choose another provider.`,
+      reason: t(
+        'Ollama is not running at {0}. Start it with "ollama serve", or choose another provider.',
+        ollama.host(),
+      ),
       fix: RETRY,
     };
   }
@@ -191,7 +208,7 @@ export async function ensureAiReady(
   let id = configuredProvider();
   if (!id) {
     id = await chooseProvider(context.secrets, {
-      title: 'GitGlasses AI: choose a provider to continue',
+      title: t('GitGlasses AI: choose a provider to continue'),
       log,
     });
     if (!id) return undefined;
@@ -200,19 +217,20 @@ export async function ensureAiReady(
     const state = await readiness(id, context.secrets);
     if (state.ready) break;
     log?.(`AI: ${AI_PROVIDER_LABELS[id]} not ready: ${state.reason}`);
-    const actions =
-      state.fix === CHOOSE_PROVIDER ? [CHOOSE_PROVIDER] : [state.fix, CHOOSE_PROVIDER];
+    const chooseLabel = t(CHOOSE_PROVIDER);
+    const setKeyLabel = t(SET_KEY);
+    const actions = state.fix === CHOOSE_PROVIDER ? [chooseLabel] : [t(state.fix), chooseLabel];
     const choice = await vscode.window.showWarningMessage(
-      `GitGlasses AI: ${state.reason.charAt(0).toUpperCase()}${state.reason.slice(1)}`,
+      t('GitGlasses AI: {0}', `${state.reason.charAt(0).toUpperCase()}${state.reason.slice(1)}`),
       ...actions,
     );
-    if (choice === SET_KEY) {
+    if (choice === setKeyLabel) {
       if (!(await promptForKey(context.secrets, id))) return undefined;
-    } else if (choice === CHOOSE_PROVIDER) {
+    } else if (choice === chooseLabel) {
       const chosen = await chooseProvider(context.secrets, { log });
       if (!chosen) return undefined;
       id = chosen;
-    } else if (choice !== RETRY) {
+    } else if (choice !== t(RETRY)) {
       return undefined;
     }
   }
@@ -230,13 +248,15 @@ async function ensureConsent(context: vscode.ExtensionContext, id: AiProviderId)
   if (!requiresConsent(id, { ollamaHost: ollamaHost() })) return true;
   const key = consentKey(id);
   if (context.globalState.get<boolean>(key) === true) return true;
-  const label = id === 'ollama' ? `the Ollama server at ${ollamaHost()}` : AI_PROVIDER_LABELS[id];
+  const label =
+    id === 'ollama' ? t('the Ollama server at {0}', ollamaHost() ?? '') : t(AI_PROVIDER_LABELS[id]);
+  const send = t('Send');
   const choice = await vscode.window.showWarningMessage(
     consentMessage(label),
     { modal: true },
-    'Send',
+    send,
   );
-  if (choice !== 'Send') return false;
+  if (choice !== send) return false;
   await context.globalState.update(key, true);
   return true;
 }

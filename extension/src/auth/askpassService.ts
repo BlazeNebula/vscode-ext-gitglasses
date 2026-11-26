@@ -22,6 +22,7 @@ import {
   yesNoChoices,
   yesNoQuestion,
 } from './askpassLogic';
+import { t } from '../system/l10n';
 
 type AskpassResult = EngineRequestResult<'ui/askpass'>;
 
@@ -184,19 +185,17 @@ export class AskpassService implements vscode.Disposable {
     const key = backgroundKey(request);
     if (this.backgroundExplained.has(key)) return;
     this.backgroundExplained.add(key);
-    const where = request.host ? displayHost(request.host) : 'The remote';
-    const allow = 'Enter Credentials';
-    void vscode.window
-      .showWarningMessage(
-        `GitGlasses: ${where} asks for credentials to download objects this partial clone left ` +
-          'out, so blame and history may be incomplete.',
-        allow,
-      )
-      .then((choice) => {
-        if (choice !== allow) return;
-        this.backgroundAllowed.add(key);
-        this.deps.onBackgroundAllowed?.();
-      });
+    const where = request.host ? displayHost(request.host) : t('The remote');
+    const allow = t('Enter Credentials');
+    const notice = t(
+      'GitGlasses: {0} asks for credentials to download objects this partial clone left out, so blame and history may be incomplete.',
+      where,
+    );
+    void vscode.window.showWarningMessage(notice, allow).then((choice) => {
+      if (choice !== allow) return;
+      this.backgroundAllowed.add(key);
+      this.deps.onBackgroundAllowed?.();
+    });
   }
 
   dispose(): void {

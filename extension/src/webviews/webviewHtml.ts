@@ -20,6 +20,8 @@ export function renderWebviewHtml(
   const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(distRoot, bundle.script));
   const styleUri = webview.asWebviewUri(vscode.Uri.joinPath(distRoot, bundle.style));
   const nonce = crypto.randomBytes(16).toString('base64');
+  // The editor's language, so webview dictionaries pick the right one.
+  const language = vscode.env.language || 'en';
   const csp = [
     "default-src 'none'",
     `style-src ${webview.cspSource}`,
@@ -28,7 +30,7 @@ export function renderWebviewHtml(
     `script-src 'nonce-${nonce}'`,
   ].join('; ');
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${language}">
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="${csp}">

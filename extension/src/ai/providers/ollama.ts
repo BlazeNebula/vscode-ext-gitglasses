@@ -5,6 +5,7 @@ import {
   CompletionRequest,
   FetchFn,
 } from '../aiProvider';
+import { t } from '../../system/l10n';
 import { defaultFetch, executeHttpCompletion, fetchJson } from '../httpClient';
 import {
   buildOllamaRequest,
@@ -65,15 +66,19 @@ export class OllamaProvider implements AiProvider {
         token,
       );
     } catch (error) {
+      const failure = error as { aiCode?: string; aiStatus?: number };
       const message = error instanceof Error ? error.message : String(error);
-      if (/could not reach/.test(message)) {
-        throw new Error(`${message}. Is Ollama running? Start it with "ollama serve".`, {
+      if (failure?.aiCode === 'unreachable') {
+        throw new Error(t('{0}. Is Ollama running? Start it with "ollama serve".', message), {
           cause: error,
         });
       }
-      if (/HTTP 404/.test(message)) {
+      if (failure?.aiCode === 'http' && failure.aiStatus === 404) {
         throw new Error(
-          `Ollama has no model "${model}". Pull it with "ollama pull ${model}", or set "gitglasses.ai.ollama.model".`,
+          t(
+            'Ollama has no model "{0}". Pull it with "ollama pull {0}", or set "gitglasses.ai.ollama.model".',
+            model ?? '',
+          ),
           { cause: error },
         );
       }

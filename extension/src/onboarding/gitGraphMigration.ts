@@ -11,6 +11,7 @@ import {
   planGitGraphMigration,
   renderMigrationReport,
 } from './gitGraphSettings';
+import { t } from '../system/l10n';
 
 export const COMING_FROM_GIT_GRAPH = 'gitglasses.comingFromGitGraph';
 
@@ -87,12 +88,15 @@ async function migrate(context: vscode.ExtensionContext, provider: ReportProvide
     const detail = plan.apply
       .map((entry) => `${entry.from} → ${entry.to} = ${JSON.stringify(entry.value)}`)
       .join('\n');
+    const copySettings = t('Copy Settings');
     const choice = await vscode.window.showInformationMessage(
-      `Copy ${plan.apply.length} Git Graph setting${plan.apply.length === 1 ? '' : 's'} to GitGlasses?`,
+      plan.apply.length === 1
+        ? t('Copy {0} Git Graph setting to GitGlasses?', plan.apply.length)
+        : t('Copy {0} Git Graph settings to GitGlasses?', plan.apply.length),
       { modal: true, detail },
-      'Copy Settings',
+      copySettings,
     );
-    if (choice === 'Copy Settings') {
+    if (choice === copySettings) {
       for (const entry of plan.apply) {
         await vscode.workspace
           .getConfiguration()

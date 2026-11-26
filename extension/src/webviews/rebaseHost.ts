@@ -16,6 +16,7 @@ import { renderWebviewHtml } from './webviewHtml';
 import { confirmRebase, inRepository } from '../commands/confirmations';
 import { confirmDestructive, errorMessage, setStatus } from '../commands/ui';
 import { LogFn, reportGitError } from '../views/errorReport';
+import { t } from '../system/l10n';
 import { pickRebaseTarget } from '../views/refPicker';
 import type {
   HostToWebviewMessage,
@@ -65,7 +66,9 @@ export class RebaseWebviewHost implements vscode.Disposable {
   private available(): boolean {
     const caps = this.engine.capabilities();
     if (isMethodAvailable(caps, 'rebase/start')) return true;
-    void vscode.window.showWarningMessage(`GitGlasses: cannot rebase. ${unavailableMessage(caps)}.`);
+    void vscode.window.showWarningMessage(
+      t('GitGlasses: cannot rebase. {0}.', unavailableMessage(caps)),
+    );
     return false;
   }
 
@@ -77,7 +80,7 @@ export class RebaseWebviewHost implements vscode.Disposable {
       repo = undefined;
     }
     if (!repo) {
-      void vscode.window.showWarningMessage('GitGlasses: no git repository in this workspace.');
+      void vscode.window.showWarningMessage(t('GitGlasses: no git repository in this workspace.'));
     }
     return repo;
   }
@@ -110,7 +113,10 @@ export class RebaseWebviewHost implements vscode.Disposable {
       const status = await this.engine.request('status/summary', { repoId: repo.repoId });
       if (status.conflicted.length > 0) {
         void vscode.window.showWarningMessage(
-          `GitGlasses: ${status.conflicted.length} conflicted file(s) are unresolved. Finish or abort the operation in progress before rebasing.`,
+          t(
+            'GitGlasses: {0} conflicted file(s) are unresolved. Finish or abort the operation in progress before rebasing.',
+            status.conflicted.length,
+          ),
         );
         return;
       }
@@ -128,7 +134,7 @@ export class RebaseWebviewHost implements vscode.Disposable {
       });
       if (preview.entries.length === 0) {
         void vscode.window.showInformationMessage(
-          `GitGlasses: '${branch}' has no commits to rebase onto ${target}.`,
+          t("GitGlasses: '{0}' has no commits to rebase onto {1}.", branch, target),
         );
         return;
       }
@@ -158,12 +164,13 @@ export class RebaseWebviewHost implements vscode.Disposable {
 
   private async askAutoStash(status: { staged: unknown[]; unstaged: unknown[] }): Promise<boolean> {
     const prompt = autoStashPrompt(status);
+    const stashAndRebase = t('Stash & Rebase');
     const choice = await vscode.window.showWarningMessage(
       prompt.message,
       { modal: true, detail: prompt.detail },
-      'Stash & Rebase',
+      stashAndRebase,
     );
-    return choice === 'Stash & Rebase';
+    return choice === stashAndRebase;
   }
 
   /** Shows the paused rebase of the active repository, if there is one. */
@@ -172,7 +179,7 @@ export class RebaseWebviewHost implements vscode.Disposable {
     if (!repo) return;
     try {
       if (!(await this.rebaseInProgress(repo))) {
-        void vscode.window.showInformationMessage('GitGlasses: no rebase is in progress.');
+        void vscode.window.showInformationMessage(t('GitGlasses: no rebase is in progress.'));
         return;
       }
       this.repo = repo;
@@ -195,7 +202,7 @@ export class RebaseWebviewHost implements vscode.Disposable {
     const distRoot = vscode.Uri.joinPath(this.context.extensionUri, 'dist', 'webviews');
     const panel = vscode.window.createWebviewPanel(
       'gitglasses.rebase',
-      'Interactive Rebase',
+      t('Interactive Rebase'),
       vscode.ViewColumn.Active,
       {
         enableScripts: true,
@@ -210,12 +217,10 @@ export class RebaseWebviewHost implements vscode.Disposable {
     panel.webview.html = renderWebviewHtml(panel.webview, distRoot, {
       script: 'rebase.js',
       style: 'rebase.css',
-      title: 'Interactive Rebase',
+      title: t('Interactive Rebase'),
     });
     this.panelDisposables.push(
-      panel.webview.onDidReceiveMessage((message: WebviewToHostMessage) =>
-        this.onMessage(message),
-      ),
+      panel.webview.onDidReceiveMessage((message: WebviewToHostMessage) => this.onMessage(message)),
       panel.onDidDispose(() => this.onPanelDisposed()),
       this.engine.onNotification('repo/didChange', (params) => {
         if (params?.repoId !== this.repo?.repoId || !Array.isArray(params?.changed)) return;
@@ -291,7 +296,7 @@ export class RebaseWebviewHost implements vscode.Disposable {
         action: 'stage',
       });
     } catch (error) {
-      reportGitError(`Mark ${path} resolved`, error, this.log);
+      reportGitError(t('Mark {0} resolved', path), error, this.log);
     }
     await this.enterPaused();
   }
@@ -353,7 +358,9 @@ export class RebaseWebviewHost implements vscode.Disposable {
       if (inProgress) {
         await this.enterPaused();
       } else {
-        void vscode.window.showInformationMessage('GitGlasses: the rebase is no longer in progress.');
+        void vscode.window.showInformationMessage(
+          t('GitGlasses: the rebase is no longer in progress.'),
+        );
         this.panel.dispose();
       }
       return;
@@ -448,7 +455,7 @@ export class RebaseWebviewHost implements vscode.Disposable {
     if (!repo) return;
     try {
       if (!(await this.rebaseInProgress(repo))) {
-        void vscode.window.showInformationMessage('GitGlasses: no rebase is in progress.');
+        void vscode.window.showInformationMessage(t('GitGlasses: no rebase is in progress.'));
         return;
       }
     } catch (error) {
@@ -457,21 +464,23 @@ export class RebaseWebviewHost implements vscode.Disposable {
     }
     this.repo = repo;
     if (action === 'abort') {
+      const abortRebase = t('Abort Rebase');
       const choice = await vscode.window.showWarningMessage(
-        'Abort the rebase?',
+        t('Abort the rebase?'),
         {
           modal: true,
-          detail:
+          detail: t(
             'git rebase --abort\n\nThe branch returns to where it was before the rebase started; conflict resolutions made so far are discarded.',
+          ),
         },
-        'Abort Rebase',
+        abortRebase,
       );
-      if (choice !== 'Abort Rebase') return;
+      if (choice !== abortRebase) return;
       this.running = true;
       await this.post({ type: 'busy', busy: true });
       try {
         await this.engine.request('rebase/abort', { repoId: repo.repoId });
-        setStatus('Rebase aborted');
+        setStatus(t('Rebase aborted'));
         this.panel?.dispose();
       } catch (error) {
         reportGitError('Abort rebase', error, this.log);
@@ -501,7 +510,7 @@ export class RebaseWebviewHost implements vscode.Disposable {
         if (result.autoStashKept && repo) {
           await this.warnAutoStashKept(repo);
         } else {
-          void vscode.window.showInformationMessage('GitGlasses: rebase completed.');
+          void vscode.window.showInformationMessage(t('GitGlasses: rebase completed.'));
         }
       } else {
         await this.showPausedPanel(undefined, result.conflicts ? 'conflicts' : 'stopped');
@@ -529,7 +538,7 @@ export class RebaseWebviewHost implements vscode.Disposable {
     }
     const message = autoStashKeptWarning(conflicted);
     this.log(message);
-    const choice = await vscode.window.showWarningMessage(message, 'Open Source Control');
+    const choice = await vscode.window.showWarningMessage(message, t('Open Source Control'));
     if (choice) await vscode.commands.executeCommand('workbench.view.scm');
   }
 
@@ -566,9 +575,7 @@ export class RebaseWebviewHost implements vscode.Disposable {
     const paused: RebasePaused = {
       step: state.sequencer.step,
       total: state.sequencer.total,
-      reason:
-        reason ??
-        (status.conflicted.length > 0 ? 'conflicts' : previous?.reason),
+      reason: reason ?? (status.conflicted.length > 0 ? 'conflicts' : previous?.reason),
       conflicted: [...status.conflicted],
       error: error ?? previous?.error,
     };
@@ -650,8 +657,8 @@ class RebaseStatus implements vscode.Disposable {
       sequencer?.step !== undefined && sequencer.total !== undefined
         ? ` ${sequencer.step}/${sequencer.total}`
         : '';
-    this.item.text = `$(debug-pause) Rebasing${progress}`;
-    this.item.tooltip = 'A rebase is paused. Click to continue, skip or abort it.';
+    this.item.text = t('$(debug-pause) Rebasing{0}', progress);
+    this.item.tooltip = t('A rebase is paused. Click to continue, skip or abort it.');
     this.item.show();
   }
 

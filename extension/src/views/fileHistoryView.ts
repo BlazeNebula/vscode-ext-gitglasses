@@ -6,6 +6,7 @@ import { ActiveRepo, ViewBase, ViewNode, loadMoreNode, messageNode } from './vie
 import { fileHistoryNode } from './nodes';
 import { PageState, appendPage, emptyPageState } from './viewLogic';
 import { viewPageSize } from '../system/settings';
+import { t } from '../system/l10n';
 import { type ProvenanceLookup, lookupProvenance } from '../provenance/provenanceView';
 
 // Follows the active editor and pages that file's history (rename-following
@@ -80,7 +81,7 @@ export class FileHistoryViewProvider extends ViewBase {
     if (!this.state.loaded) await this.fetchPage(file);
 
     if (this.state.items.length === 0) {
-      return [messageNode(`No history for ${file.relativePath}`)];
+      return [messageNode(t('No history for {0}', file.relativePath))];
     }
     const nodes = this.state.items.map((entry) =>
       fileHistoryNode(file.repoId, entry, this.provenance.get(entry.sha)),

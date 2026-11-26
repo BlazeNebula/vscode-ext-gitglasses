@@ -29,9 +29,28 @@ interface Manifest {
   };
 }
 
-const manifest = JSON.parse(
-  readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'),
-) as Manifest;
+/** package.nls.json holds the English half of the manifest's %key% strings. */
+const nls = JSON.parse(
+  readFileSync(path.join(__dirname, '..', 'package.nls.json'), 'utf8'),
+) as Record<string, string>;
+
+/** Resolves %key% the way the editor does before showing the manifest. */
+function localize<T>(value: T): T {
+  if (typeof value === 'string') {
+    return value.replace(/%([^%]+)%/g, (whole, key: string) => nls[key] ?? whole) as T;
+  }
+  if (Array.isArray(value)) return value.map((item) => localize(item)) as T;
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([key, item]) => [key, localize(item)]),
+    ) as T;
+  }
+  return value;
+}
+
+const manifest = localize(
+  JSON.parse(readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')) as Manifest,
+);
 const { commands, menus, views, walkthroughs } = manifest.contributes;
 
 /** Commands that act anywhere: no repository, file or trust needed. */

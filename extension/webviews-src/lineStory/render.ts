@@ -13,6 +13,7 @@ import type {
 } from '@gitglasses/integrations';
 import { renderDetails } from '../graph/details';
 import { relativeTime } from '../graph/graphLogic';
+import { t } from '../shared/i18n';
 import type { LineStoryToHostMessage, LineStoryView } from './ipc';
 import {
   blameFacts,
@@ -85,7 +86,7 @@ function notice(container: HTMLElement, note: Notice | undefined, post: Post): v
 
 /** Renders the loading state of a story about `file`. */
 export function renderLoading(container: HTMLElement, file: string): void {
-  container.replaceChildren(el('p', 'story-notice', `Reading the story of ${file}…`));
+  container.replaceChildren(el('p', 'story-notice', t('Reading the story of {0}…', file)));
 }
 
 /** Renders why no story can be told. */
@@ -93,7 +94,7 @@ export function renderError(container: HTMLElement, message: string, post: Post)
   const box = el('div', 'story-error');
   box.append(
     el('p', undefined, message),
-    button('Try Again', 'story-button', () => post({ type: 'refresh' })),
+    button(t('Try Again'), 'story-button', () => post({ type: 'refresh' })),
   );
   container.replaceChildren(box);
 }
@@ -107,13 +108,19 @@ export function renderStory(container: HTMLElement, view: LineStoryView, post: P
   const header = el('header', 'story-header');
   const title = el('h1', 'story-title');
   title.append(
-    'Why ',
-    link(`${view.file}:${story.line}`, () => post({ type: 'openLine' }), 'Go to the line'),
-    '?',
+    t('Why'),
+    ' ',
+    link(`${view.file}:${story.line}`, () => post({ type: 'openLine' }), t('Go to the line')),
+    t('?'),
   );
   header.append(
     title,
-    button('Refresh', 'story-button', () => post({ type: 'refresh' }), 'Read the story again'),
+    button(
+      t('Refresh'),
+      'story-button',
+      () => post({ type: 'refresh' }),
+      t('Read the story again'),
+    ),
   );
   container.append(header);
   if (story.lineText !== undefined) {
@@ -126,12 +133,12 @@ export function renderStory(container: HTMLElement, view: LineStoryView, post: P
   }
 
   if (story.commit.state === 'unavailable' && story.commit.reason === 'uncommitted') {
-    const part = section('story-blame', 'Not committed yet');
+    const part = section('story-blame', t('Not committed yet'));
     notice(
       part.body,
       {
-        text: 'This line has changes that are not committed yet, so it has no story to tell.',
-        action: { label: 'Open Changes', message: 'openWorkingChanges' },
+        text: t('This line has changes that are not committed yet, so it has no story to tell.'),
+        action: { label: t('Open Changes'), message: 'openWorkingChanges' },
       },
       post,
     );
@@ -140,7 +147,7 @@ export function renderStory(container: HTMLElement, view: LineStoryView, post: P
   }
 
   // Blame: who last changed the line, and when.
-  const who = section('story-blame', 'Last changed');
+  const who = section('story-blame', t('Last changed'));
   const facts = el('p', 'story-facts');
   const author = el('strong', undefined, blame.author.name);
   author.title = blame.author.email;
@@ -148,11 +155,13 @@ export function renderStory(container: HTMLElement, view: LineStoryView, post: P
   date.title = absoluteDate(blame.author.time);
   facts.append(
     author,
-    ' in ',
+    ' ',
+    t('in'),
+    ' ',
     link(
       shortSha(blame.sha),
       () => post({ type: 'showCommit', sha: blame.sha }),
-      'Show Commit Details',
+      t('Show Commit Details'),
     ),
     ' · ',
     date,
@@ -161,7 +170,7 @@ export function renderStory(container: HTMLElement, view: LineStoryView, post: P
   container.append(who.root);
 
   // The commit, by the shared commit details view.
-  const commitPart = section('story-commit', 'Commit');
+  const commitPart = section('story-commit', t('Commit'));
   if (story.commit.state === 'ready') {
     const details = el('div', 'story-commit');
     renderDetails(
@@ -174,7 +183,7 @@ export function renderStory(container: HTMLElement, view: LineStoryView, post: P
     );
     commitPart.body.append(details);
   } else {
-    notice(commitPart.body, { text: sectionNotice(story.commit, 'the commit') ?? '' }, post);
+    notice(commitPart.body, { text: sectionNotice(story.commit, t('the commit')) ?? '' }, post);
   }
   container.append(commitPart.root);
 
@@ -185,20 +194,21 @@ export function renderStory(container: HTMLElement, view: LineStoryView, post: P
 
 function renderPullRequests(prs: StoryPullRequests, post: Post): HTMLElement {
   const listed = prs.state === 'found' ? prs.pullRequests : [];
-  const part = section('story-prs', listed.length > 1 ? 'Pull requests' : 'Pull request');
+  const part = section('story-prs', listed.length > 1 ? t('Pull requests') : t('Pull request'));
   for (const pr of listed) part.body.append(pullRequestCard(pr, post));
   notice(part.body, pullRequestNotice(prs), post);
   const named = 'named' in prs ? prs.named : undefined;
   if (named) {
     const line = el('p', 'story-notice');
     line.append(
-      'The commit message names ',
+      t('The commit message names'),
+      ' ',
       link(
         `pull request #${named.number}`,
         () => post({ type: 'openUrl', url: named.url }),
         named.url,
       ),
-      '.',
+      t('.'),
     );
     part.body.append(line);
   }
@@ -216,11 +226,11 @@ function pullRequestCard(pr: StoryPullRequest, post: Post): HTMLElement {
   card.append(head, el('div', 'story-muted', pullRequestFacts(pr).join(' · ')));
   if (pr.excerpt) {
     const excerpt = el('blockquote', 'story-excerpt', pr.excerpt);
-    excerpt.setAttribute('aria-label', 'Start of the description');
+    excerpt.setAttribute('aria-label', t('Start of the description'));
     card.append(excerpt);
     if (pr.excerptTruncated) {
       card.append(
-        link('Read the full description', () => post({ type: 'openUrl', url: pr.url }), pr.url),
+        link(t('Read the full description'), () => post({ type: 'openUrl', url: pr.url }), pr.url),
       );
     }
   }
@@ -228,15 +238,15 @@ function pullRequestCard(pr: StoryPullRequest, post: Post): HTMLElement {
 }
 
 function renderIssues(issues: LineStoryView['story']['issues'], post: Post): HTMLElement {
-  const part = section('story-issues', 'Linked issues');
+  const part = section('story-issues', t('Linked issues'));
   if (issues.state !== 'ready') {
-    notice(part.body, { text: sectionNotice(issues, 'the linked issues') ?? '' }, post);
+    notice(part.body, { text: sectionNotice(issues, t('the linked issues')) ?? '' }, post);
     return part.root;
   }
   if (issues.value.length === 0) {
     notice(
       part.body,
-      { text: 'The commit message and its pull request name no issue GitGlasses links.' },
+      { text: t('The commit message and its pull request name no issue GitGlasses links.') },
       post,
     );
     return part.root;
@@ -254,9 +264,9 @@ function issueItem(issue: StoryIssue, post: Post): HTMLElement {
   if (issue.state) {
     item.append(' ', el('span', `story-chip story-chip-${issue.state.toLowerCase()}`, issue.state));
   }
-  if (issue.pullRequest) item.append(' ', el('span', 'story-muted', '(pull request)'));
+  if (issue.pullRequest) item.append(' ', el('span', 'story-muted', t('(pull request)')));
   if (issue.source === 'pullRequest')
-    item.append(' ', el('span', 'story-muted', 'named in the pull request'));
+    item.append(' ', el('span', 'story-muted', t('named in the pull request')));
   return item;
 }
 
@@ -265,7 +275,7 @@ function renderHistory(
   blamedPath: string,
   post: Post,
 ): HTMLElement {
-  const part = section('story-history', 'Earlier versions');
+  const part = section('story-history', t('Earlier versions'));
   const text = historyNotice(history);
   if (text) notice(part.body, { text }, post);
   if (history.state !== 'ready') return part.root;
@@ -277,7 +287,7 @@ function renderHistory(
       el(
         'p',
         'story-muted',
-        `Showing the ${history.value.versions.length} most recent versions of the line.`,
+        t('Showing the {0} most recent versions of the line.', history.value.versions.length),
       ),
     );
   }
@@ -297,7 +307,7 @@ function versionItem(version: StoryVersion, blamedPath: string, post: Post): HTM
     link(
       shortSha(version.sha),
       () => post({ type: 'showCommit', sha: version.sha }),
-      'Show Commit Details',
+      t('Show Commit Details'),
     ),
     ' ',
     el('span', 'story-version-summary', version.summary),
@@ -305,25 +315,25 @@ function versionItem(version: StoryVersion, blamedPath: string, post: Post): HTM
     when,
   );
   if (version.path !== blamedPath)
-    head.append(' ', el('span', 'story-muted', `in ${version.path}`));
+    head.append(' ', el('span', 'story-muted', t('in {0}', version.path)));
   const previousPath = previousPathOf(version.patch, version.path);
   head.append(
     ' ',
     button(
-      'Open Changes',
+      t('Open Changes'),
       'story-button story-button-small',
       () =>
         post({
           type: 'openVersion',
           target: { sha: version.sha, path: version.path, previousPath },
         }),
-      `Open ${version.path} as ${shortSha(version.sha)} changed it`,
+      t('Open {0} as {1} changed it', version.path, shortSha(version.sha)),
     ),
   );
   item.append(head);
   if (version.patch) {
     const diff = el('pre', 'story-diff');
-    diff.setAttribute('aria-label', `Change to the line in ${shortSha(version.sha)}`);
+    diff.setAttribute('aria-label', t('Change to the line in {0}', shortSha(version.sha)));
     for (const row of diffRows(version.patch)) {
       diff.append(el('span', `story-diff-${row.kind}`, row.text), '\n');
     }

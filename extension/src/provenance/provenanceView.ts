@@ -6,6 +6,7 @@
 import * as vscode from 'vscode';
 import type { CommitProvenance } from '@gitglasses/protocol';
 import { provenanceLines, summarizeProvenance } from './provenanceLogic';
+import { t } from '../system/l10n';
 
 /** Where the history views read what commits declare. */
 export interface ProvenanceLookup {
@@ -22,7 +23,8 @@ export function decorateCommitItem(
   if (!summary) return;
   if (summary.agent) {
     item.iconPath = new vscode.ThemeIcon('sparkle');
-    item.description = `${typeof item.description === 'string' ? item.description : ''} · ${summary.label} (declared)`;
+    const declared = t('{0} (declared)', summary.label);
+    item.description = `${typeof item.description === 'string' ? item.description : ''} · ${declared}`;
   }
   const lines = provenanceLines(provenance).join('\n');
   item.tooltip = typeof item.tooltip === 'string' ? `${item.tooltip}\n${lines}` : lines;

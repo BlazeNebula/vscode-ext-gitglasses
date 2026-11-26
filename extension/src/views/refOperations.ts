@@ -20,6 +20,7 @@ import {
   splitRemoteBranch,
 } from './refActionsLogic';
 import type { LogFn } from './errorReport';
+import { t } from '../system/l10n';
 
 export interface RefOperationDeps {
   engine: EngineClient;
@@ -55,7 +56,7 @@ export async function pickRemote(
     : [...remotes];
   const picked = await showPick(
     ordered.map((remote) => ({ label: remote })),
-    { title, placeholder: 'Remote' },
+    { title, placeholder: t('Remote') },
   );
   return picked === 'back' || !picked ? undefined : picked.label;
 }
@@ -71,14 +72,14 @@ export async function renameBranch(
   oldName: string,
 ): Promise<void> {
   const name = await showInput({
-    title: `Rename Branch '${oldName}'`,
-    prompt: 'New name',
+    title: t("Rename Branch '{0}'", oldName),
+    prompt: t('New name'),
     value: oldName,
-    validate: (value) => (value.trim() ? undefined : 'Branch name is required'),
+    validate: (value) => (value.trim() ? undefined : t('Branch name is required')),
   });
   if (name === 'back' || name === undefined || name.trim() === oldName) return;
   await deps.engine.request('branch/rename', { repoId, name: oldName, newName: name.trim() });
-  setStatus(`Renamed '${oldName}' to '${name.trim()}'`);
+  setStatus(t("Renamed '{0}' to '{1}'", oldName, name.trim()));
 }
 
 /** Deletes branch `name` once confirmed, offering a forced delete when git
@@ -99,7 +100,7 @@ export async function deleteBranch(
     if (!(await confirmDestructive(confirmBranchForceDelete(name)))) return;
     await engine.request('mutate/branchDelete', { repoId, name, force: true });
   }
-  setStatus(`Deleted branch '${name}'`);
+  setStatus(t("Deleted branch '{0}'", name));
 }
 
 /** Pushes local branch `name`, publishing it when it tracks nothing, and
@@ -116,14 +117,14 @@ export async function pushBranch(
   let remote: string | undefined;
   if (plan.kind === 'noRemote') {
     const choice = await vscode.window.showInformationMessage(
-      `GitGlasses: this repository has no remote to publish '${name}' to.`,
-      'Add Remote…',
+      t("GitGlasses: this repository has no remote to publish '{0}' to.", name),
+      t('Add Remote…'),
     );
     if (choice) await vscode.commands.executeCommand('gitglasses.remote.add');
     return;
   }
   if (plan.kind === 'pickRemote') {
-    remote = await pickRemote(plan.remotes, `Publish '${name}' to`, plan.preferred);
+    remote = await pickRemote(plan.remotes, t("Publish '{0}' to", name), plan.preferred);
     if (!remote) return;
   } else if (plan.kind === 'publish') {
     remote = plan.remote;
@@ -149,7 +150,7 @@ export async function pushBranch(
     const tracked = upstream && splitRemoteBranch(upstream, remotes);
     if (!tracked || !isUpstreamNameMismatch(messageOf(error))) throw error;
     const prompt = confirmPublishUnderOwnName(name, upstream, tracked.remote);
-    const publish = `Publish to ${tracked.remote}/${name}`;
+    const publish = t('Publish to {0}/{1}', tracked.remote, name);
     const choice = await vscode.window.showWarningMessage(
       prompt.message,
       { modal: true, detail: prompt.detail },
@@ -162,7 +163,7 @@ export async function pushBranch(
   }
   const where = `${target.remote}/${target.branch}`;
   const push = (force: boolean) =>
-    withProgress(`Pushing '${name}' to ${where}…`, (token) =>
+    withProgress(t("Pushing '{0}' to {1}…", name, where), (token) =>
       engine.request(
         'branch/push',
         {
@@ -186,7 +187,9 @@ export async function pushBranch(
     result = await push(true);
   }
   setStatus(
-    `${setUpstream ? 'Published' : 'Pushed'} '${name}' to ${result.remote}/${result.branch}`,
+    setUpstream
+      ? t("Published '{0}' to {1}/{2}", name, result.remote, result.branch)
+      : t("Pushed '{0}' to {1}/{2}", name, result.remote, result.branch),
   );
 }
 
@@ -199,30 +202,30 @@ export async function createTag(
   at?: { revision: string; label: string },
 ): Promise<void> {
   const name = await showInput({
-    title: `Create Tag${at ? ` at ${at.label}` : ''}`,
-    prompt: 'Tag name',
+    title: at ? t('Create Tag at {0}', at.label) : t('Create Tag'),
+    prompt: t('Tag name'),
     validate: (value) =>
       !value.trim()
-        ? 'Tag name is required'
+        ? t('Tag name is required')
         : /\s/.test(value.trim())
-          ? 'Tag names cannot contain spaces'
+          ? t('Tag names cannot contain spaces')
           : undefined,
   });
   if (name === 'back' || name === undefined) return;
   let ref = at?.revision;
   if (!ref) {
     const entered = await showInput({
-      title: `Create Tag '${name.trim()}'`,
-      prompt: 'Commit to tag (sha, branch, HEAD~n…)',
+      title: t("Create Tag '{0}'", name.trim()),
+      prompt: t('Commit to tag (sha, branch, HEAD~n…)'),
       value: 'HEAD',
-      validate: (value) => (value.trim() ? undefined : 'A revision is required'),
+      validate: (value) => (value.trim() ? undefined : t('A revision is required')),
     });
     if (entered === 'back' || entered === undefined) return;
     ref = entered.trim();
   }
   const message = await showInput({
-    title: `Create Tag '${name.trim()}'`,
-    prompt: 'Message for an annotated tag; leave empty for a lightweight tag',
+    title: t("Create Tag '{0}'", name.trim()),
+    prompt: t('Message for an annotated tag; leave empty for a lightweight tag'),
   });
   if (message === 'back' || message === undefined) return;
   await deps.engine.request('tag/create', {
@@ -231,7 +234,7 @@ export async function createTag(
     ref,
     message: message.trim() || undefined,
   });
-  setStatus(`Created tag '${name.trim()}'`);
+  setStatus(t("Created tag '{0}'", name.trim()));
 }
 
 /** Deletes local tag `name` once confirmed. */
@@ -242,7 +245,7 @@ export async function deleteTag(
 ): Promise<void> {
   if (!(await confirmDestructive(confirmTagDelete(name)))) return;
   await deps.engine.request('tag/delete', { repoId, name });
-  setStatus(`Deleted tag '${name}'`);
+  setStatus(t("Deleted tag '{0}'", name));
 }
 
 /** Pushes tag `name` to a remote the user picks, or with `remove` deletes it
@@ -256,20 +259,22 @@ export async function pushTag(
   const { engine } = deps;
   const remotes = await remoteNames(engine, repoId);
   if (remotes.length === 0) {
-    void vscode.window.showInformationMessage('GitGlasses: this repository has no remotes.');
+    void vscode.window.showInformationMessage(t('GitGlasses: this repository has no remotes.'));
     return;
   }
   const remote = await pickRemote(
     remotes,
-    remove ? `Delete '${name}' from` : `Push '${name}' to`,
+    remove ? t("Delete '{0}' from", name) : t("Push '{0}' to", name),
     remotes.includes('origin') ? 'origin' : undefined,
   );
   if (!remote) return;
   if (remove && !(await confirmDestructive(confirmRemoteTagDelete(name, remote)))) return;
   await withProgress(
-    remove ? `Deleting '${name}' from ${remote}…` : `Pushing '${name}' to ${remote}…`,
+    remove ? t("Deleting '{0}' from {1}…", name, remote) : t("Pushing '{0}' to {1}…", name, remote),
     (token) =>
       engine.request('tag/push', { repoId, name, remote, delete: remove || undefined }, token),
   );
-  setStatus(remove ? `Deleted '${name}' from ${remote}` : `Pushed '${name}' to ${remote}`);
+  setStatus(
+    remove ? t("Deleted '{0}' from {1}", name, remote) : t("Pushed '{0}' to {1}", name, remote),
+  );
 }

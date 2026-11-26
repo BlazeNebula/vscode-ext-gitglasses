@@ -5,6 +5,7 @@
 import { BlameCommit, BlameHunk, UNCOMMITTED_SHA } from '@gitglasses/protocol';
 import { shortSha } from '@gitglasses/protocol/sha';
 import { relativeTime } from '../system/dates';
+import { t } from '../system/l10n';
 import type { FileBlame } from '../model/blameModel';
 
 /** How `${date}` renders. `${ago}` is always relative. */
@@ -159,12 +160,11 @@ export function lineBlameText(
     const last = lfsLastChange(blame);
     if (!last) return undefined;
     const fields = templateFields(last.sha, last.commit, settings.dateStyle, nowUnixSeconds);
-    const pending = lfsHasUncommittedChange(blame) ? ' (uncommitted changes)' : '';
+    const head = lfsHasUncommittedChange(blame)
+      ? t('LFS file (uncommitted changes)')
+      : t('LFS file');
     return {
-      inline: clip(
-        `LFS file${pending} • ${renderTemplate(settings.inlineFormat, fields)}`,
-        MAX_INLINE_LENGTH,
-      ),
+      inline: clip(`${head} • ${renderTemplate(settings.inlineFormat, fields)}`, MAX_INLINE_LENGTH),
       statusBar: `$(file-binary) ${escapeStatusBarIcons(
         clip(renderTemplate(settings.statusBarFormat, fields), MAX_STATUS_BAR_LENGTH),
       )}`,
@@ -176,7 +176,10 @@ export function lineBlameText(
   );
   if (!hunk) return undefined;
   if (hunk.sha === UNCOMMITTED_SHA) {
-    return { inline: 'You • Uncommitted changes', statusBar: '$(edit) Uncommitted changes' };
+    return {
+      inline: t('You • Uncommitted changes'),
+      statusBar: t('$(edit) Uncommitted changes'),
+    };
   }
   const commit = blame.commits[hunk.sha];
   if (!commit) return undefined;

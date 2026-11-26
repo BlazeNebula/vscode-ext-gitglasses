@@ -8,6 +8,7 @@ import {
   statusBarText,
   switchMode,
 } from './modeLogic';
+import { t } from '../system/l10n';
 
 /** Controller-level enable/disable hook exposed by an annotation feature. */
 export interface FeatureToggle {
@@ -21,7 +22,11 @@ export interface FileAnnotationHooks extends FeatureToggle {
 }
 
 const MODE_ITEMS: Array<{ mode: Mode; label: string; description: string }> = [
-  { mode: 'normal', label: '$(circle-outline) Normal', description: 'Annotations follow their settings' },
+  {
+    mode: 'normal',
+    label: '$(circle-outline) Normal',
+    description: 'Annotations follow their settings',
+  },
   { mode: 'zen', label: '$(eye) Zen', description: 'Hide blame, annotations, and CodeLens' },
   { mode: 'review', label: '$(checklist) Review', description: 'Force gutter blame in editors' },
 ];
@@ -43,7 +48,7 @@ export class ModeController implements vscode.Disposable {
     private readonly fileAnnotations: FileAnnotationHooks,
     private readonly codeLens: FeatureToggle,
   ) {
-    this.statusBar.name = 'GitGlasses Mode';
+    this.statusBar.name = t('GitGlasses Mode');
     this.statusBar.command = 'gitglasses.switchMode';
     this.disposables.push(
       vscode.commands.registerCommand('gitglasses.switchMode', () => this.pickMode()),
@@ -90,7 +95,7 @@ export class ModeController implements vscode.Disposable {
     const text = statusBarText(state.mode);
     if (text) {
       this.statusBar.text = text;
-      this.statusBar.tooltip = `GitGlasses mode: ${state.mode} — click to switch`;
+      this.statusBar.tooltip = t('GitGlasses mode: {0} — click to switch', t(state.mode));
       this.statusBar.show();
     } else {
       this.statusBar.hide();
@@ -102,9 +107,11 @@ export class ModeController implements vscode.Disposable {
     const picked = await vscode.window.showQuickPick(
       MODE_ITEMS.map((item) => ({
         ...item,
-        description: item.mode === active ? `${item.description} (current)` : item.description,
+        label: t(item.label),
+        description:
+          item.mode === active ? t('{0} (current)', t(item.description)) : t(item.description),
       })),
-      { placeHolder: 'Switch GitGlasses mode' },
+      { placeHolder: t('Switch GitGlasses mode') },
     );
     if (!picked) return;
     const config = vscode.workspace.getConfiguration('gitglasses');

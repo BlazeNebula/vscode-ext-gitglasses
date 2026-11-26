@@ -2,15 +2,12 @@ import * as vscode from 'vscode';
 import { CommitProvenance, CommitSummaryInfo, FileHistoryEntry } from '@gitglasses/protocol';
 import { relativeTime } from '../system/dates';
 import { encodeRevisionUri } from '../scm/revisionContentProvider';
-import {
-  commitDescription,
-  formatCommitDoc,
-  historyEntryDiffSpec,
-} from './viewLogic';
+import { commitDescription, formatCommitDoc, historyEntryDiffSpec } from './viewLogic';
 import { ViewNode, requireRepo } from './viewBase';
 import type { RepositoryService } from '../model/repositoryService';
 import { SHOW_COMMIT_DETAILS_COMMAND } from '../commitDetails/commitDetails';
 import { decorateCommitItem } from '../provenance/provenanceView';
+import { t } from '../system/l10n';
 
 /** Commit node: click shows the commit's details. */
 export function commitNode(commit: CommitSummaryInfo, provenance?: CommitProvenance): ViewNode {
@@ -23,7 +20,7 @@ export function commitNode(commit: CommitSummaryInfo, provenance?: CommitProvena
   const node: ViewNode = { item, sha: commit.sha, commit };
   item.command = {
     command: 'gitglasses.openCommitDiff',
-    title: 'Open Commit',
+    title: t('Open Commit'),
     arguments: [node],
   };
   return node;
@@ -46,7 +43,7 @@ export function fileHistoryNode(
   const node: ViewNode = { item, sha: entry.sha, diff: historyEntryDiffSpec(repoId, entry) };
   item.command = {
     command: 'gitglasses.openCommitDiff',
-    title: 'Open Changes',
+    title: t('Open Changes'),
     arguments: [node],
   };
   return node;

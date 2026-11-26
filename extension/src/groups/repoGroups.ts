@@ -16,6 +16,7 @@ import {
   workspaceFileContents,
   workspaceFileName,
 } from './groupsLogic';
+import { t } from '../system/l10n';
 
 const STORAGE_KEY = 'gitglasses.repoGroups';
 
@@ -55,14 +56,14 @@ export class RepoGroupsManager {
     );
     if (folders.length === 0) {
       void vscode.window.showWarningMessage(
-        'GitGlasses: open a folder before creating a repo group.',
+        t('GitGlasses: open a folder before creating a repo group.'),
       );
       return;
     }
     const name = await vscode.window.showInputBox({
-      prompt: 'Repo group name',
-      placeHolder: 'e.g. frontend + api',
-      validateInput: (value) => (value.trim() ? undefined : 'Name is required'),
+      prompt: t('Repo group name'),
+      placeHolder: t('e.g. frontend + api'),
+      validateInput: (value) => (value.trim() ? undefined : t('Name is required')),
     });
     if (!name) return;
 
@@ -74,14 +75,14 @@ export class RepoGroupsManager {
     });
     await this.save(groups);
     void vscode.window.showInformationMessage(
-      `GitGlasses: created repo group "${name.trim()}" with ${folders.length} folder${
-        folders.length === 1 ? '' : 's'
-      }.`,
+      folders.length === 1
+        ? t('GitGlasses: created repo group "{0}" with {1} folder.', name.trim(), folders.length)
+        : t('GitGlasses: created repo group "{0}" with {1} folders.', name.trim(), folders.length),
     );
   }
 
   async open(): Promise<void> {
-    const group = await this.pickGroup('Open repo group');
+    const group = await this.pickGroup(t('Open repo group'));
     if (!group) return;
 
     await vscode.workspace.fs.createDirectory(this.context.globalStorageUri);
@@ -94,10 +95,12 @@ export class RepoGroupsManager {
   }
 
   async delete(): Promise<void> {
-    const group = await this.pickGroup('Delete repo group');
+    const group = await this.pickGroup(t('Delete repo group'));
     if (!group) return;
     await this.save(this.load().filter((candidate) => candidate.id !== group.id));
-    void vscode.window.showInformationMessage(`GitGlasses: deleted repo group "${group.name}".`);
+    void vscode.window.showInformationMessage(
+      t('GitGlasses: deleted repo group "{0}".', group.name),
+    );
   }
 
   /** The repo's origin fetch URL via engine remote/list, when discoverable. */
@@ -118,7 +121,7 @@ export class RepoGroupsManager {
 
   /** Export a group as a shareable .ggworkspace file (remote URLs preferred). */
   async export(): Promise<void> {
-    const group = await this.pickGroup('Export repo group');
+    const group = await this.pickGroup(t('Export repo group'));
     if (!group) return;
 
     const exported: ExportedRepo[] = [];
@@ -128,8 +131,13 @@ export class RepoGroupsManager {
     }
 
     const target = await vscode.window.showSaveDialog({
-      defaultUri: vscode.Uri.file(path.join(vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? '', groupExportFileName(group.name))),
-      filters: { 'GitGlasses Repo Group': ['ggworkspace'] },
+      defaultUri: vscode.Uri.file(
+        path.join(
+          vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? '',
+          groupExportFileName(group.name),
+        ),
+      ),
+      filters: { [t('GitGlasses Repo Group')]: ['ggworkspace'] },
     });
     if (!target) return;
     await vscode.workspace.fs.writeFile(
@@ -137,7 +145,7 @@ export class RepoGroupsManager {
       new TextEncoder().encode(serializeGroupExport(group.name, exported)),
     );
     void vscode.window.showInformationMessage(
-      `GitGlasses: exported repo group "${group.name}" to ${target.fsPath}.`,
+      t('GitGlasses: exported repo group "{0}" to {1}.', group.name, target.fsPath),
     );
   }
 
@@ -151,26 +159,38 @@ export class RepoGroupsManager {
     }
     const actions: Action[] = [];
     if (repo.remoteUrl) {
-      actions.push({ id: 'clone', label: '$(repo-clone) Clone…', description: repo.remoteUrl });
+      actions.push({
+        id: 'clone',
+        label: t('$(repo-clone) Clone…'),
+        description: repo.remoteUrl,
+      });
     }
     actions.push(
-      { id: 'locate', label: '$(folder-opened) Locate…', description: 'pick an existing local copy' },
-      { id: 'skip', label: '$(close) Skip', description: 'leave this repo out of the group' },
+      {
+        id: 'locate',
+        label: t('$(folder-opened) Locate…'),
+        description: t('pick an existing local copy'),
+      },
+      {
+        id: 'skip',
+        label: t('$(close) Skip'),
+        description: t('leave this repo out of the group'),
+      },
     );
     const action = await vscode.window.showQuickPick(actions, {
-      placeHolder: `Repo not found locally: ${what}`,
+      placeHolder: t('Repo not found locally: {0}', what),
       ignoreFocusOut: true,
     });
     if (!action || action.id === 'skip') return undefined;
 
     if (action.id === 'clone' && repo.remoteUrl) {
       const parent = await vscode.window.showInputBox({
-        prompt: `Directory to clone ${repo.remoteUrl} into`,
+        prompt: t('Directory to clone {0} into', repo.remoteUrl),
         value: vscode.workspace.workspaceFolders?.[0]?.uri.fsPath
           ? path.dirname(vscode.workspace.workspaceFolders[0].uri.fsPath)
           : '',
         ignoreFocusOut: true,
-        validateInput: (value) => (value.trim() ? undefined : 'Enter a directory'),
+        validateInput: (value) => (value.trim() ? undefined : t('Enter a directory')),
       });
       if (!parent) return undefined;
       // The engine has no clone method; delegate to the built-in git
@@ -179,7 +199,10 @@ export class RepoGroupsManager {
         await vscode.commands.executeCommand('git.clone', repo.remoteUrl, parent.trim());
       } catch {
         void vscode.window.showWarningMessage(
-          `GitGlasses: cloning ${repo.remoteUrl} failed or was cancelled; the repo was skipped.`,
+          t(
+            'GitGlasses: cloning {0} failed or was cancelled; the repo was skipped.',
+            repo.remoteUrl,
+          ),
         );
         return undefined;
       }
@@ -190,7 +213,7 @@ export class RepoGroupsManager {
       canSelectFiles: false,
       canSelectFolders: true,
       canSelectMany: false,
-      title: `Locate the local copy of ${what}`,
+      title: t('Locate the local copy of {0}', what),
     });
     return picked?.[0]?.fsPath;
   }
@@ -199,14 +222,19 @@ export class RepoGroupsManager {
   async import(): Promise<void> {
     const picked = await vscode.window.showOpenDialog({
       canSelectMany: false,
-      filters: { 'GitGlasses Repo Group': ['ggworkspace', 'json'], 'All Files': ['*'] },
+      filters: {
+        [t('GitGlasses Repo Group')]: ['ggworkspace', 'json'],
+        [t('All Files')]: ['*'],
+      },
     });
     if (!picked?.[0]) return;
     const text = new TextDecoder().decode(await vscode.workspace.fs.readFile(picked[0]));
 
     const parsed = parseGroupExport(text);
     if (!parsed.ok) {
-      void vscode.window.showErrorMessage(`GitGlasses: cannot import group — ${parsed.error}.`);
+      void vscode.window.showErrorMessage(
+        t('GitGlasses: cannot import group — {0}.', parsed.error),
+      );
       return;
     }
 
@@ -217,36 +245,52 @@ export class RepoGroupsManager {
     }
     if (resolvedPaths.length === 0) {
       void vscode.window.showWarningMessage(
-        'GitGlasses: no repos were resolved, so the group was not created.',
+        t('GitGlasses: no repos were resolved, so the group was not created.'),
       );
       return;
     }
 
     const groups = this.load();
-    const name = uniqueGroupName(parsed.name, groups.map((group) => group.name));
+    const name = uniqueGroupName(
+      parsed.name,
+      groups.map((group) => group.name),
+    );
     groups.push({
       id: randomUUID().slice(0, 8),
       name,
       repos: resolvedPaths.map((repoPath) => ({ path: repoPath })),
     });
     await this.save(groups);
+    const skipped = parsed.repos.length - resolvedPaths.length;
+    const repoCount =
+      resolvedPaths.length === 1
+        ? t('{0} repo', resolvedPaths.length)
+        : t('{0} repos', resolvedPaths.length);
     void vscode.window.showInformationMessage(
-      `GitGlasses: imported repo group "${name}" with ${resolvedPaths.length} repo${
-        resolvedPaths.length === 1 ? '' : 's'
-      }${resolvedPaths.length < parsed.repos.length ? ` (${parsed.repos.length - resolvedPaths.length} skipped)` : ''}.`,
+      skipped > 0
+        ? t(
+            'GitGlasses: imported repo group "{0}" with {1} ({2} skipped).',
+            name,
+            repoCount,
+            skipped,
+          )
+        : t('GitGlasses: imported repo group "{0}" with {1}.', name, repoCount),
     );
   }
 
   private async pickGroup(placeHolder: string): Promise<RepoGroup | undefined> {
     const groups = this.load();
     if (groups.length === 0) {
-      void vscode.window.showInformationMessage('GitGlasses: no repo groups yet.');
+      void vscode.window.showInformationMessage(t('GitGlasses: no repo groups yet.'));
       return undefined;
     }
     const picked = await vscode.window.showQuickPick(
       groups.map((group) => ({
         label: group.name,
-        description: `${group.repos.length} folder${group.repos.length === 1 ? '' : 's'}`,
+        description:
+          group.repos.length === 1
+            ? t('{0} folder', group.repos.length)
+            : t('{0} folders', group.repos.length),
         detail: group.repos.map((repo) => repo.path).join(', '),
         group,
       })),

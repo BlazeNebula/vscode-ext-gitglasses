@@ -7,6 +7,7 @@ import {
   FetchFn,
 } from '../aiProvider';
 import { defaultFetch, executeHttpCompletion } from '../httpClient';
+import { t } from '../../system/l10n';
 import { buildAnthropicRequest, extractAnthropicText } from '../requestBuilders';
 
 export interface AnthropicProviderDeps {
@@ -27,8 +28,15 @@ export class AnthropicProvider implements AiProvider {
 
   async complete(req: CompletionRequest, token?: CancellationLike): Promise<string> {
     const apiKey = await this.deps.getSecret(aiSecretKey(this.id));
-    if (!apiKey) throw new Error('No Anthropic API key set (run "GitGlasses: Set AI API Key…").');
+    if (!apiKey) {
+      throw new Error(t('No Anthropic API key set (run "GitGlasses: Set AI API Key…").'));
+    }
     const spec = buildAnthropicRequest(req, { apiKey, model: this.deps.getModel() });
-    return executeHttpCompletion(spec, extractAnthropicText, this.deps.fetchFn ?? defaultFetch, token);
+    return executeHttpCompletion(
+      spec,
+      extractAnthropicText,
+      this.deps.fetchFn ?? defaultFetch,
+      token,
+    );
   }
 }

@@ -3,6 +3,7 @@
 // stand in for a text editor there. No vscode imports, so vitest covers it.
 
 import type { PlanAction } from '../../webviews-src/rebase/rebaseLogic';
+import { t } from '../system/l10n';
 
 /** A todo line that names a commit, with the update-ref lines after it. */
 export interface TodoCommit {
@@ -134,10 +135,16 @@ export function todoUnchanged(opened: string, onDisk: string | undefined): boole
  *  the list as text would close this editor and hand the list to git at
  *  once, so the way to a text editor goes through git instead. */
 export function unsupportedStepsMessage(lines: readonly string[], underWay: boolean): string {
-  const steps = `This list has steps the rebase editor cannot show:\n${lines.join('\n')}\n\n`;
+  const steps = `${t('This list has steps the rebase editor cannot show:')}\n${lines.join('\n')}\n\n`;
   return underWay
-    ? `${steps}Close this tab to leave the list as it is. To edit it as text, turn gitglasses.rebaseEditor.enabled off and run git rebase --edit-todo.`
-    : `${steps}Close this tab to run the list as git wrote it, or press Cancel Rebase. To edit it as text, turn gitglasses.rebaseEditor.enabled off (or set GIT_SEQUENCE_EDITOR to a text editor) and run the rebase again.`;
+    ? steps +
+        t(
+          'Close this tab to leave the list as it is. To edit it as text, turn gitglasses.rebaseEditor.enabled off and run git rebase --edit-todo.',
+        )
+    : steps +
+        t(
+          'Close this tab to run the list as git wrote it, or press Cancel Rebase. To edit it as text, turn gitglasses.rebaseEditor.enabled off (or set GIT_SEQUENCE_EDITOR to a text editor) and run the rebase again.',
+        );
 }
 
 /** gitglasses.rebaseEditor.enabled as the user set it in their user

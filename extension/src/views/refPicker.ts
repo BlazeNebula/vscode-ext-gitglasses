@@ -6,6 +6,7 @@ import type { EngineClient } from '@gitglasses/rpc';
 import { shortSha } from '@gitglasses/protocol/sha';
 import type { ActiveRepo } from './viewBase';
 import { RefTarget, rebaseTargets } from './refActionsLogic';
+import { t } from '../system/l10n';
 
 const ICONS: Record<RefTarget['kind'], string> = {
   upstream: '$(arrow-up)',
@@ -26,13 +27,14 @@ export async function pickRebaseTarget(
   const refs = await engine.request('refs/list', { repoId: repo.repoId });
   const known: TargetItem[] = rebaseTargets(refs).map((target) => ({
     label: `${ICONS[target.kind]} ${target.value}`,
-    description: `${shortSha(target.sha)}${target.kind === 'upstream' ? ' · upstream' : ''}`,
+    description:
+      target.kind === 'upstream' ? t('{0} · upstream', shortSha(target.sha)) : shortSha(target.sha),
     value: target.value,
   }));
   return new Promise((resolve) => {
     const picker = vscode.window.createQuickPick<TargetItem>();
-    picker.title = 'Interactive Rebase';
-    picker.placeholder = 'Rebase the current branch onto… (or type any revision)';
+    picker.title = t('Interactive Rebase');
+    picker.placeholder = t('Rebase the current branch onto… (or type any revision)');
     picker.items = known;
     picker.matchOnDescription = true;
     let settled = false;
@@ -49,7 +51,7 @@ export async function pickRebaseTarget(
       picker.items =
         typed && !listed
           ? [
-              { label: `$(edit) ${typed}`, description: 'Use this revision', value: typed },
+              { label: `$(edit) ${typed}`, description: t('Use this revision'), value: typed },
               ...known,
             ]
           : known;

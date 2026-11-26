@@ -3,6 +3,8 @@
 // deprecated spellings included, so a migration can say what happened to
 // each one the user had set.
 
+import { t } from '../system/l10n';
+
 /** How a Git Graph setting carries over. */
 export type GitGraphMapping =
   /** Copied into a GitGlasses setting, converted by `convert`. */
@@ -263,39 +265,55 @@ function formatValue(value: unknown): string {
   return '`' + JSON.stringify(value) + '`';
 }
 
+/** Where a setting is set, as the report names it. */
+function levelLabel(level: SettingLevel): string {
+  return level === 'user' ? t('user') : t('workspace');
+}
+
 /** The migration report, as Markdown. */
 export function renderMigrationReport(plan: MigrationPlan, applied: boolean): string {
-  const lines = ['# Coming from Git Graph', ''];
+  const lines = [t('# Coming from Git Graph'), ''];
   if (plan.apply.length === 0 && plan.unmapped.length === 0) {
     lines.push(
-      'None of your settings are Git Graph settings, so there was nothing to carry over.',
+      t('None of your settings are Git Graph settings, so there was nothing to carry over.'),
       '',
     );
   }
   if (plan.apply.length > 0) {
-    lines.push(applied ? '## Copied to GitGlasses' : '## Not copied (cancelled)', '');
+    lines.push(applied ? t('## Copied to GitGlasses') : t('## Not copied (cancelled)'), '');
     for (const entry of plan.apply) {
       lines.push(
-        `- \`${entry.from}\` → \`${entry.to}\` = ${formatValue(entry.value)} (${entry.level} settings)`,
+        t(
+          '- `{0}` → `{1}` = {2} ({3} settings)',
+          entry.from,
+          entry.to,
+          formatValue(entry.value),
+          levelLabel(entry.level),
+        ),
       );
     }
     lines.push('');
   }
   if (plan.unmapped.length > 0) {
-    lines.push('## No GitGlasses setting', '');
+    lines.push(t('## No GitGlasses setting'), '');
     for (const entry of plan.unmapped) {
       lines.push(
-        `- \`${entry.from}\` = ${formatValue(entry.value)}` + (entry.note ? `: ${entry.note}` : ''),
+        t('- `{0}` = {1}', entry.from, formatValue(entry.value)) +
+          (entry.note ? `: ${t(entry.note)}` : ''),
       );
     }
     lines.push('');
   }
   lines.push(
-    '## Where things are',
+    t('## Where things are'),
     '',
-    '- **GitGlasses: Show Commit Graph** opens the graph in an editor tab; the Source Control view’s title bar has a button for it too.',
-    '- GitGlasses keyboard shortcuts are off until you turn on `gitglasses.keyboardShortcuts.enabled`; they then start with Ctrl+Alt+G (⌥⌘G on macOS).',
-    '- Your Git Graph settings are left as they were.',
+    t(
+      '- **GitGlasses: Show Commit Graph** opens the graph in an editor tab; the Source Control view’s title bar has a button for it too.',
+    ),
+    t(
+      '- GitGlasses keyboard shortcuts are off until you turn on `gitglasses.keyboardShortcuts.enabled`; they then start with Ctrl+Alt+G (⌥⌘G on macOS).',
+    ),
+    t('- Your Git Graph settings are left as they were.'),
     '',
   );
   return lines.join('\n');

@@ -7,6 +7,7 @@ import { shortSha } from '@gitglasses/protocol/sha';
 import { EngineClient } from '@gitglasses/rpc';
 import { encodeRevisionUri } from '../scm/revisionContentProvider';
 import { errorMessage } from '../commands/ui';
+import { t } from '../system/l10n';
 import type { CommitProvenance } from '@gitglasses/protocol';
 import type {
   ChangesTarget,
@@ -102,7 +103,7 @@ export async function loadWipView(engine: EngineClient, repoId: string): Promise
 
 /** The view to show when loading failed. */
 export function errorView(what: string, error: unknown): DetailsView {
-  return { kind: 'error', message: `Could not load ${what}: ${errorMessage(error)}` };
+  return { kind: 'error', message: t('Could not load {0}: {1}', what, errorMessage(error)) };
 }
 
 function sideUri(repoId: string, side: ChangeSide | undefined): vscode.Uri | undefined {
@@ -146,7 +147,7 @@ export async function openFileDiff(
       'vscode.diff',
       original,
       modified,
-      `${target.path} (HEAD ↔ Working Tree)`,
+      t('{0} (HEAD ↔ Working Tree)', target.path),
     );
     return;
   }
@@ -177,7 +178,7 @@ export async function openAllChanges(
       ? (await engine.request('commit/details', { repoId, sha: target.sha })).files
       : (await engine.request('diff/refs', { repoId, base: target.base, head: target.head })).files;
   if (files.length === 0) {
-    void vscode.window.showInformationMessage('GitGlasses: no files changed.');
+    void vscode.window.showInformationMessage(t('GitGlasses: no files changed.'));
     return;
   }
   const resources = files.map((file) => {
@@ -199,7 +200,10 @@ export async function openAllChanges(
     if (!isMissingCommand(error, 'vscode.changes')) throw error;
     log(`multi-file diff editor unavailable, opening the first file: ${errorMessage(error)}`);
     void vscode.window.showInformationMessage(
-      `GitGlasses: this editor cannot show several diffs at once, so only ${files[0].path} was opened.`,
+      t(
+        'GitGlasses: this editor cannot show several diffs at once, so only {0} was opened.',
+        files[0].path,
+      ),
     );
     const first = files[0];
     await openFileDiff(
@@ -215,5 +219,5 @@ export async function openAllChanges(
 /** Copies text the user asked for, confirming in the status bar. */
 export async function copyText(text: string, label: string): Promise<void> {
   await vscode.env.clipboard.writeText(text);
-  vscode.window.setStatusBarMessage(`Copied ${label}`, 3000);
+  vscode.window.setStatusBarMessage(t('Copied {0}', label), 3000);
 }

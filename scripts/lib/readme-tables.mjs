@@ -23,6 +23,11 @@ export const COMMAND_AREAS = [
   ['Workspace and setup', /^gitglasses\./],
 ];
 
+/** Display text from the manifest: `%key%` refers to package.nls.json. */
+function display(text, nls) {
+  return String(text ?? '').replace(/%([\w.-]+)%/g, (whole, key) => nls[key] ?? whole);
+}
+
 function escapeCell(text) {
   return String(text)
     .replace(/\|/g, '\\|')
@@ -41,12 +46,12 @@ function defaultCell(value) {
   return `\`${JSON.stringify(value)}\``;
 }
 
-export function settingsTable(manifest) {
+export function settingsTable(manifest, nls = {}) {
   const properties = manifest.contributes?.configuration?.properties ?? {};
   const rows = ['| Setting | Default | Description |', '| --- | --- | --- |'];
   for (const [key, spec] of Object.entries(properties)) {
-    let description = settingRefs(spec.markdownDescription ?? spec.description ?? '');
-    const deprecation = spec.markdownDeprecationMessage ?? spec.deprecationMessage;
+    let description = settingRefs(display(spec.markdownDescription ?? spec.description, nls));
+    const deprecation = display(spec.markdownDeprecationMessage ?? spec.deprecationMessage, nls);
     if (deprecation) description = `**Deprecated.** ${settingRefs(deprecation)} ${description}`;
     if (Array.isArray(spec.enum) && spec.enum.length > 0) {
       const sentence = /[.!?)]$/.test(description.trim())
@@ -60,7 +65,7 @@ export function settingsTable(manifest) {
 }
 
 /** Commands the palette shows (not hidden with `when: false`), by area. */
-export function commandsTable(manifest) {
+export function commandsTable(manifest, nls = {}) {
   const hidden = new Set(
     (manifest.contributes?.menus?.commandPalette ?? [])
       .filter((entry) => entry.when === 'false')
@@ -71,7 +76,10 @@ export function commandsTable(manifest) {
     if (hidden.has(command.command)) continue;
     const area = COMMAND_AREAS.find(([, pattern]) => pattern.test(command.command))?.[0];
     if (!area) continue;
-    const title = command.category ? `${command.category}: ${command.title}` : command.title;
+    const category = display(command.category, nls);
+    const title = category
+      ? `${category}: ${display(command.title, nls)}`
+      : display(command.title, nls);
     const notes = [];
     if (/isWorkspaceTrusted/.test(command.enablement ?? '')) notes.push('trusted workspace');
     byArea
@@ -98,8 +106,8 @@ function replaceSection(readme, name, body) {
 }
 
 /** The README with its generated sections rewritten from the manifest. */
-export function renderReadmeTables(readme, manifest) {
-  let out = replaceSection(readme, 'settings', settingsTable(manifest));
-  out = replaceSection(out, 'commands', commandsTable(manifest));
+export function renderReadmeTables(readme, manifest, nls = {}) {
+  let out = replaceSection(readme, 'settings', settingsTable(manifest, nls));
+  out = replaceSection(out, 'commands', commandsTable(manifest, nls));
   return out;
 }

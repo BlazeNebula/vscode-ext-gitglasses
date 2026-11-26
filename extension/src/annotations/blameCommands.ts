@@ -5,6 +5,7 @@
 
 import * as vscode from 'vscode';
 import { shortSha } from '@gitglasses/protocol/sha';
+import { t } from '../system/l10n';
 import { encodeRevisionUri } from '../scm/revisionContentProvider';
 import {
   DiffWithHeadArgs,
@@ -57,7 +58,7 @@ async function openChanges(args: unknown): Promise<void> {
     : emptyDocumentUri(args.path);
   const title = previous
     ? `${name} (${shortSha(previous.rev)} ↔ ${short})`
-    : `${name} (added in ${short})`;
+    : t('{0} (added in {1})', name, short);
   await vscode.commands.executeCommand('vscode.diff', left, right, title);
 }
 
@@ -66,7 +67,7 @@ async function previousRevision(args: unknown): Promise<void> {
   const previous = previousOf(args);
   if (!previous) {
     void vscode.window.showInformationMessage(
-      `${shortSha(args.sha)} added ${args.path}, so there is no earlier revision to blame.`,
+      t('{0} added {1}, so there is no earlier revision to blame.', shortSha(args.sha), args.path),
     );
     return;
   }

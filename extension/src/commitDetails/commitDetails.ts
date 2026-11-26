@@ -10,6 +10,7 @@ import { shortSha } from '@gitglasses/protocol/sha';
 import { EngineClient } from '@gitglasses/rpc';
 import { RepositoryService } from '../model/repositoryService';
 import { errorMessage } from '../commands/ui';
+import { t } from '../system/l10n';
 import { renderWebviewHtml } from '../webviews/webviewHtml';
 import type {
   CommitPanelState,
@@ -89,7 +90,7 @@ class CommitDetailsPanel implements vscode.Disposable {
     this.adopt(
       vscode.window.createWebviewPanel(
         COMMIT_DETAILS_VIEW_TYPE,
-        `Commit ${shortSha(args.sha)}`,
+        t('Commit {0}', shortSha(args.sha)),
         vscode.ViewColumn.Active,
         { enableScripts: true, localResourceRoots: [distRoot] },
       ),
@@ -107,7 +108,7 @@ class CommitDetailsPanel implements vscode.Disposable {
     panel.webview.html = renderWebviewHtml(panel.webview, distRoot, {
       script: 'commitDetails.js',
       style: 'commitDetails.css',
-      title: 'Commit Details',
+      title: t('Commit Details'),
     });
     this.panelDisposables.push(
       panel.webview.onDidReceiveMessage((message: DetailsToHostMessage | { type: 'ready' }) =>
@@ -125,23 +126,23 @@ class CommitDetailsPanel implements vscode.Disposable {
     const target = this.target;
     if (!target || !this.panel) return;
     const load = ++this.loads;
-    this.panel.title = `Commit ${shortSha(target.sha)}`;
+    this.panel.title = t('Commit {0}', shortSha(target.sha));
     await this.post({ type: 'loading' });
     let view;
     let shown = target;
     try {
       const repoId = await repoIdFor(this.repos, target.repoPath);
-      if (!repoId) throw new Error(`no git repository at ${target.repoPath}`);
+      if (!repoId) throw new Error(t('no git repository at {0}', target.repoPath));
       view = await loadCommitView(this.engine, repoId, target.sha, undefined, this.provenance);
       // Name the panel by the full sha a branch or tag resolved to.
       if (view.kind === 'commit') shown = { ...target, sha: view.details.sha };
     } catch (error) {
       this.log(`commit details: loading ${target.sha} failed: ${errorMessage(error)}`);
-      view = errorView(`commit ${shortSha(target.sha)}`, error);
+      view = errorView(t('commit {0}', shortSha(target.sha)), error);
     }
     if (load !== this.loads) return;
     this.target = shown;
-    if (this.panel) this.panel.title = `Commit ${shortSha(shown.sha)}`;
+    if (this.panel) this.panel.title = t('Commit {0}', shortSha(shown.sha));
     await this.post({ type: 'show', view, state: shown });
   }
 
@@ -173,7 +174,7 @@ class CommitDetailsPanel implements vscode.Disposable {
       }
     } catch (error) {
       this.log(`commit details: ${message.type} failed: ${errorMessage(error)}`);
-      void vscode.window.showErrorMessage(`GitGlasses: ${errorMessage(error)}`);
+      void vscode.window.showErrorMessage(t('GitGlasses: {0}', errorMessage(error)));
     }
   }
 
@@ -210,7 +211,7 @@ export function registerCommitDetails(
     vscode.commands.registerCommand(SHOW_COMMIT_DETAILS_COMMAND, async (args?: unknown) => {
       if (!isArgs(args)) {
         void vscode.window.showWarningMessage(
-          'GitGlasses: Show Commit Details needs a repository path and a commit.',
+          t('GitGlasses: Show Commit Details needs a repository path and a commit.'),
         );
         return;
       }
@@ -219,7 +220,7 @@ export function registerCommitDetails(
       } catch (error) {
         log(`commit details: showing ${args.sha} failed: ${errorMessage(error)}`);
         void vscode.window.showErrorMessage(
-          `GitGlasses: cannot show commit ${shortSha(args.sha)}: ${errorMessage(error)}`,
+          t('GitGlasses: cannot show commit {0}: {1}', shortSha(args.sha), errorMessage(error)),
         );
       }
     }),

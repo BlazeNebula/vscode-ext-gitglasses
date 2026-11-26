@@ -11,7 +11,8 @@
     "format": "node scripts/check-format.mjs --fix",
     "format:check": "node scripts/check-format.mjs",
     "fetch-engine": "node scripts/fetch-engine.mjs",
-    "test:scripts": "pnpm --filter @gitglasses/release-scripts test"
+    "test:scripts": "pnpm --filter @gitglasses/release-scripts test",
+    "l10n:check": "node scripts/check-l10n.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

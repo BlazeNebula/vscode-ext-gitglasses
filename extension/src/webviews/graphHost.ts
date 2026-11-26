@@ -13,6 +13,7 @@ import { RepositoryService, repoName } from '../model/repositoryService';
 import { ActiveRepo, activeWorkspaceRepo } from '../views/viewBase';
 import { errorMessage } from '../commands/ui';
 import { graphPageSize } from '../system/settings';
+import { t } from '../system/l10n';
 import {
   copyText,
   errorView,
@@ -150,7 +151,7 @@ export class GraphWebviewHost implements vscode.Disposable {
     panel.webview.html = renderWebviewHtml(panel.webview, distRoot, {
       script: 'graph.js',
       style: 'graph.css',
-      title: 'Commit Graph',
+      title: t('Commit Graph'),
     });
 
     this.panelDisposables.push(
@@ -191,8 +192,8 @@ export class GraphWebviewHost implements vscode.Disposable {
 
   private title(): string {
     return this.repo
-      ? `Commit Graph — ${repoName(this.repo.workspacePath ?? this.repo.rootPath)}`
-      : 'Commit Graph';
+      ? t('Commit Graph — {0}', repoName(this.repo.workspacePath ?? this.repo.rootPath))
+      : t('Commit Graph');
   }
 
   private canMutate(): boolean {
@@ -214,14 +215,14 @@ export class GraphWebviewHost implements vscode.Disposable {
       this.deps.log(`commit graph: could not resolve the repository: ${errorMessage(error)}`);
       if (report) {
         void vscode.window.showErrorMessage(
-          'GitGlasses: cannot show the commit graph — the engine is unavailable.',
+          t('GitGlasses: cannot show the commit graph — the engine is unavailable.'),
         );
       }
       return undefined;
     }
     if (!repo && report) {
       void vscode.window.showWarningMessage(
-        'GitGlasses: no git repository in this workspace, so there is no commit graph to show.',
+        t('GitGlasses: no git repository in this workspace, so there is no commit graph to show.'),
       );
     }
     return repo;
@@ -368,7 +369,7 @@ export class GraphWebviewHost implements vscode.Disposable {
       }
     } catch (error) {
       this.deps.log(`commit graph: ${message.type} failed: ${errorMessage(error)}`);
-      void vscode.window.showErrorMessage(`GitGlasses: ${errorMessage(error)}`);
+      void vscode.window.showErrorMessage(t('GitGlasses: {0}', errorMessage(error)));
     }
   }
 
@@ -402,7 +403,7 @@ export class GraphWebviewHost implements vscode.Disposable {
           clearTimeout(this.resolveTimer);
           this.resolveTimer = setTimeout(() => void this.attachRepo(), delay);
         } else {
-          await this.post({ type: 'error', message: 'No git repository in this workspace.' });
+          await this.post({ type: 'error', message: t('No git repository in this workspace.') });
         }
         return;
       }
@@ -483,7 +484,7 @@ export class GraphWebviewHost implements vscode.Disposable {
       // The panel shows why it is empty; the next repository change refetches.
       await this.post({
         type: 'error',
-        message: `Could not load the commit graph: ${errorMessage(error)}`,
+        message: t('Could not load the commit graph: {0}', errorMessage(error)),
       });
     }
   }
@@ -513,7 +514,7 @@ export class GraphWebviewHost implements vscode.Disposable {
       }
       this.deps.log(`commit graph: loading more rows failed: ${errorMessage(error)}`);
       void vscode.window.showWarningMessage(
-        `GitGlasses: could not load more commits: ${errorMessage(error)}`,
+        t('GitGlasses: could not load more commits: {0}', errorMessage(error)),
       );
       // Ends paging for this snapshot; Refresh starts it again.
       await this.post({ type: 'rows', generation, rows: [], replace: false });
@@ -544,7 +545,7 @@ export class GraphWebviewHost implements vscode.Disposable {
       this.deps.log(`commit graph: refresh failed: ${errorMessage(error)}`);
       await this.post({
         type: 'error',
-        message: `Could not load the commit graph: ${errorMessage(error)}`,
+        message: t('Could not load the commit graph: {0}', errorMessage(error)),
       });
     }
   }
@@ -611,10 +612,10 @@ export class GraphWebviewHost implements vscode.Disposable {
     } catch (error) {
       const what =
         target.kind === 'commit'
-          ? `commit ${shortSha(target.sha)}`
+          ? t('commit {0}', shortSha(target.sha))
           : target.kind === 'compare'
-            ? 'the comparison'
-            : 'the uncommitted changes';
+            ? t('the comparison')
+            : t('the uncommitted changes');
       view = errorView(what, error);
     }
     await this.post({ type: 'details', requestId, view });

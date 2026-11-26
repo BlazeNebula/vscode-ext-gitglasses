@@ -6,6 +6,7 @@
 import type { EngineCapabilities } from '@gitglasses/protocol';
 import type { Confirmation } from '../commands/confirmations';
 import { isMethodAvailable } from '../engine/capabilityGate';
+import { t } from '../system/l10n';
 
 /** What a Branches/Remotes/Tags/Stashes node stands for. */
 export type RefPayload =
@@ -250,30 +251,42 @@ export function workingTreeCompareEntries(
 
 export function confirmTagDelete(name: string): Confirmation {
   return {
-    message: `Delete tag '${name}'?`,
-    detail: `git tag -d ${name}\n\nThe tag stays on any remote it was pushed to.`,
+    message: t("Delete tag '{0}'?", name),
+    detail: t('git tag -d {0}\n\nThe tag stays on any remote it was pushed to.', name),
   };
 }
 
 export function confirmRemoteTagDelete(name: string, remote: string): Confirmation {
   return {
-    message: `Delete tag '${name}' from ${remote}?`,
-    detail: `git push --delete ${remote} refs/tags/${name}\n\nEveryone fetching from ${remote} loses the tag; your local tag stays.`,
+    message: t("Delete tag '{0}' from {1}?", name, remote),
+    detail: t(
+      'git push --delete {0} refs/tags/{1}\n\nEveryone fetching from {0} loses the tag; your local tag stays.',
+      remote,
+      name,
+    ),
   };
 }
 
 export function confirmRemoteRemove(name: string): Confirmation {
   return {
-    message: `Remove remote '${name}'?`,
-    detail: `git remote remove ${name}\n\nDeletes its remote-tracking branches and any upstream settings that point at it.`,
+    message: t("Remove remote '{0}'?", name),
+    detail: t(
+      'git remote remove {0}\n\nDeletes its remote-tracking branches and any upstream settings that point at it.',
+      name,
+    ),
   };
 }
 
 export function confirmForcePush(branch: string, target: PushTarget): Confirmation {
   const where = `${target.remote}/${target.branch}`;
   return {
-    message: `Force push '${branch}' to ${where}?`,
-    detail: `git push --force-with-lease ${pushArguments(branch, target)}\n\n${where} has commits that are not in '${branch}'. Force pushing replaces them, unless someone pushed there since you last fetched.`,
+    message: t("Force push '{0}' to {1}?", branch, where),
+    detail: t(
+      "git push --force-with-lease {0}\n\n{1} has commits that are not in '{2}'. Force pushing replaces them, unless someone pushed there since you last fetched.",
+      pushArguments(branch, target),
+      where,
+      branch,
+    ),
   };
 }
 
@@ -285,8 +298,13 @@ export function confirmPublishUnderOwnName(
   remote: string,
 ): Confirmation {
   return {
-    message: `'${branch}' tracks ${upstream}, which has a different name.`,
-    detail: `git push -u ${remote} ${branch}\n\nPushing does not update ${upstream}. Publish '${branch}' as ${remote}/${branch} instead; it then tracks ${remote}/${branch}.`,
+    message: t("'{0}' tracks {1}, which has a different name.", branch, upstream),
+    detail: t(
+      "git push -u {0} {1}\n\nPushing does not update {2}. Publish '{1}' as {0}/{1} instead; it then tracks {0}/{1}.",
+      remote,
+      branch,
+      upstream,
+    ),
   };
 }
 

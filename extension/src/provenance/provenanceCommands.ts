@@ -12,6 +12,7 @@ import type { RepositoryService } from '../model/repositoryService';
 import { requireRepo } from '../views/viewBase';
 import { errorMessage } from '../commands/ui';
 import { fetch } from '../sync/syncCommands';
+import { t } from '../system/l10n';
 
 export const FETCH_NOTES_COMMAND = 'gitglasses.provenance.fetchNotes';
 
@@ -41,7 +42,7 @@ export function registerProvenanceCommands(
       const names = preferredRemotes(remotes.map((remote) => remote.name));
       if (names.length === 0) {
         void vscode.window.showInformationMessage(
-          'GitGlasses: this repository has no remote to fetch git-ai notes from.',
+          t('GitGlasses: this repository has no remote to fetch git-ai notes from.'),
         );
         return;
       }
@@ -51,24 +52,26 @@ export function registerProvenanceCommands(
           : (
               await vscode.window.showQuickPick(
                 names.map((name) => ({ label: name })),
-                { placeHolder: 'Remote whose fetches should bring git-ai notes' },
+                { placeHolder: t('Remote whose fetches should bring git-ai notes') },
               )
             )?.label;
       if (!remote) return;
 
-      const add = 'Add Refspec';
-      const addAndFetch = 'Add and Fetch Now';
+      const add = t('Add Refspec');
+      const addAndFetch = t('Add and Fetch Now');
       const tracking = remoteNotesRef(remote);
       const choice = await vscode.window.showInformationMessage(
-        `Fetch git-ai notes from ${remote}?`,
+        t('Fetch git-ai notes from {0}?', remote),
         {
           modal: true,
-          detail:
-            `Adds +${GIT_AI_NOTES_REF}:${tracking} to remote.${remote}.fetch in this ` +
-            "repository's git config, so every fetch from it, in GitGlasses or in a terminal, " +
-            'also brings the AI provenance notes git-ai records for commits. They are stored in ' +
-            `${tracking}, so this repository's own ${GIT_AI_NOTES_REF} is never overwritten. ` +
-            'GitGlasses reads both and shows what they declare.',
+          detail: t(
+            "Adds +{0}:{1} to remote.{2}.fetch in this repository's git config, so every fetch from it, in GitGlasses or in a terminal, also brings the AI provenance notes git-ai records for commits. They are stored in {3}, so this repository's own {4} is never overwritten. GitGlasses reads both and shows what they declare.",
+            GIT_AI_NOTES_REF,
+            tracking,
+            remote,
+            tracking,
+            GIT_AI_NOTES_REF,
+          ),
         },
         add,
         addAndFetch,
@@ -91,13 +94,13 @@ export function registerProvenanceCommands(
       }
       void vscode.window.showInformationMessage(
         added
-          ? `GitGlasses: fetches from ${remote} now bring git-ai notes.`
-          : `GitGlasses: fetches from ${remote} already bring git-ai notes.`,
+          ? t('GitGlasses: fetches from {0} now bring git-ai notes.', remote)
+          : t('GitGlasses: fetches from {0} already bring git-ai notes.', remote),
       );
     } catch (error) {
       log(`provenance: adding the git-ai notes refspec failed: ${errorMessage(error)}`);
       void vscode.window.showErrorMessage(
-        `GitGlasses: could not set up fetching git-ai notes: ${errorMessage(error)}`,
+        t('GitGlasses: could not set up fetching git-ai notes: {0}', errorMessage(error)),
       );
     }
   };

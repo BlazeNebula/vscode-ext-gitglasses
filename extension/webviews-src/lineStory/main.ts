@@ -5,6 +5,7 @@
 import './lineStory.css';
 import type { HostToLineStoryMessage, LineStoryPanelState, LineStoryToHostMessage } from './ipc';
 import { renderError, renderLoading, renderStory } from './render';
+import { t } from '../shared/i18n';
 
 declare function acquireVsCodeApi(): {
   postMessage(message: unknown): void;
@@ -17,7 +18,7 @@ const post = (message: LineStoryToHostMessage): void => vscode.postMessage(messa
 
 const root = document.createElement('main');
 root.id = 'line-story';
-root.setAttribute('aria-label', 'Line story');
+root.setAttribute('aria-label', t('Line story'));
 root.setAttribute('aria-busy', 'true');
 document.body.append(root);
 
@@ -46,5 +47,5 @@ window.addEventListener('message', (event: MessageEvent<HostToLineStoryMessage>)
   }
 });
 
-renderLoading(root, 'this line');
+renderLoading(root, t('this line'));
 post({ type: 'ready' });

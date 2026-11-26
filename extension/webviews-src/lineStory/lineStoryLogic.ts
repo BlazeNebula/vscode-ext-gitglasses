@@ -11,6 +11,7 @@ import type {
   StorySection,
 } from '@gitglasses/integrations';
 import { relativeTime } from '../graph/graphLogic';
+import { t } from '../shared/i18n';
 
 /** A message for a part of the story, with the action it offers. */
 export interface Notice {
@@ -77,25 +78,34 @@ export function countText(count: number, singular: string): string {
 }
 
 export function pullRequestStateLabel(pr: Pick<StoryPullRequest, 'state' | 'draft'>): string {
-  if (pr.state === 'merged') return 'Merged';
-  if (pr.state === 'closed') return 'Closed';
-  return pr.draft ? 'Draft' : 'Open';
+  if (pr.state === 'merged') return t('Merged');
+  if (pr.state === 'closed') return t('Closed');
+  return pr.draft ? t('Draft') : t('Open');
 }
 
 /** The facts under a pull request's title. */
 export function pullRequestFacts(pr: StoryPullRequest, nowSeconds?: number): string[] {
-  const facts = [`by ${pr.author}`];
+  const facts = [t('by {0}', pr.author)];
   const merged = isoSeconds(pr.mergedAt);
-  if (merged !== undefined) facts.push(`merged ${relativeTime(merged, nowSeconds)}`);
+  if (merged !== undefined) facts.push(t('merged {0}', relativeTime(merged, nowSeconds)));
   else {
     const opened = isoSeconds(pr.createdAt);
-    if (opened !== undefined) facts.push(`opened ${relativeTime(opened, nowSeconds)}`);
+    if (opened !== undefined) facts.push(t('opened {0}', relativeTime(opened, nowSeconds)));
   }
-  if (pr.baseRef) facts.push(`into ${pr.baseRef}`);
+  if (pr.baseRef) facts.push(t('into {0}', pr.baseRef));
   if (pr.reviewCommentCount !== undefined) {
-    facts.push(countText(pr.reviewCommentCount, 'review comment'));
+    facts.push(
+      pr.reviewCommentCount === 1
+        ? t('{0} review comment', pr.reviewCommentCount)
+        : t('{0} review comments', pr.reviewCommentCount),
+    );
   }
-  if (pr.commentCount !== undefined) facts.push(countText(pr.commentCount, 'comment'));
+  if (pr.commentCount !== undefined)
+    facts.push(
+      pr.commentCount === 1
+        ? t('{0} comment', pr.commentCount)
+        : t('{0} comments', pr.commentCount),
+    );
   return facts;
 }
 
@@ -105,12 +115,12 @@ export function blameFacts(blame: StoryBlame, file: string, nowSeconds?: number)
   const last = blame.hunkStart + blame.hunkLines - 1;
   facts.push(
     blame.hunkLines === 1
-      ? `line ${blame.hunkStart} last changed here`
-      : `lines ${blame.hunkStart}–${last} last changed together`,
+      ? t('line {0} last changed here', blame.hunkStart)
+      : t('lines {0}–{1} last changed together', blame.hunkStart, last),
   );
-  if (blame.path !== file) facts.push(`then ${blame.path}:${blame.originalLine}`);
-  else if (blame.originalLine !== blame.line) facts.push(`then line ${blame.originalLine}`);
-  if (blame.boundary) facts.push('at the edge of this shallow clone');
+  if (blame.path !== file) facts.push(t('then {0}:{1}', blame.path, blame.originalLine));
+  else if (blame.originalLine !== blame.line) facts.push(t('then line {0}', blame.originalLine));
+  if (blame.boundary) facts.push(t('at the edge of this shallow clone'));
   return facts;
 }
 
@@ -118,52 +128,56 @@ export function blameFacts(blame: StoryBlame, file: string, nowSeconds?: number)
 export function pullRequestNotice(section: StoryPullRequests): Notice | undefined {
   switch (section.state) {
     case 'loading':
-      return { text: 'Looking for the pull request…' };
+      return { text: t('Looking for the pull request…') };
     case 'noForge':
-      return { text: 'No remote of this repository is on a forge GitGlasses knows.' };
+      return { text: t('No remote of this repository is on a forge GitGlasses knows.') };
     case 'notConnected':
       return {
-        text: `Connect ${section.forge.name} to see the pull request that merged this commit.`,
-        action: { label: `Connect ${section.forge.name}`, message: 'connect' },
+        text: t('Connect {0} to see the pull request that merged this commit.', section.forge.name),
+        action: { label: t('Connect {0}', section.forge.name), message: 'connect' },
       };
     case 'unsupported':
       return {
-        text: `GitGlasses cannot look up ${section.forge.name} pull requests by commit yet.`,
+        text: t('GitGlasses cannot look up {0} pull requests by commit yet.', section.forge.name),
       };
     case 'unavailable':
       if (section.reason === 'restricted') {
         return {
-          text: 'Pull requests are looked up once you trust this folder.',
-          action: { label: 'Manage Workspace Trust', message: 'manageTrust' },
+          text: t('Pull requests are looked up once you trust this folder.'),
+          action: { label: t('Manage Workspace Trust'), message: 'manageTrust' },
         };
       }
       return undefined;
     case 'failed':
       if (section.reason === 'auth') {
         return {
-          text: `${section.forge.name} rejected the saved credential.`,
-          action: { label: `Reconnect ${section.forge.name}`, message: 'connect' },
+          text: t('{0} rejected the saved credential.', section.forge.name),
+          action: { label: t('Reconnect {0}', section.forge.name), message: 'connect' },
         };
       }
       if (section.reason === 'rateLimit') {
-        return { text: `${section.forge.name}'s rate limit is used up; try again later.` };
+        return { text: t("{0}'s rate limit is used up; try again later.", section.forge.name) };
       }
       if (section.reason === 'notVisible') {
         return {
-          text:
-            `${section.forge.name} does not show ${section.forge.owner}/${section.forge.repo} ` +
-            'to the connected account, so its pull requests cannot be looked up.',
-          action: { label: `Reconnect ${section.forge.name}`, message: 'connect' },
+          text: t(
+            '{0} does not show {1}/{2} to the connected account, so its pull requests cannot be looked up.',
+            section.forge.name,
+            section.forge.owner,
+            section.forge.repo,
+          ),
+          action: { label: t('Reconnect {0}', section.forge.name), message: 'connect' },
         };
       }
-      return { text: `Could not ask ${section.forge.name}: ${section.message}` };
+      return { text: t('Could not ask {0}: {1}', section.forge.name, section.message) };
     case 'found':
       return section.pullRequests.length > 0
         ? undefined
         : {
-            text:
-              `${section.forge.name} knows no pull request with this commit. It may have been ` +
-              'pushed straight to the branch, or a rebase merge may have rewritten it.',
+            text: t(
+              '{0} knows no pull request with this commit. It may have been pushed straight to the branch, or a rebase merge may have rewritten it.',
+              section.forge.name,
+            ),
           };
   }
 }
@@ -172,25 +186,25 @@ export function pullRequestNotice(section: StoryPullRequests): Notice | undefine
 export function historyNotice(section: LineStory['history']): string | undefined {
   switch (section.state) {
     case 'loading':
-      return "Reading the line's history…";
+      return t("Reading the line's history…");
     case 'failed':
-      return `Could not read the line's history: ${section.message}`;
+      return t("Could not read the line's history: {0}", section.message);
     case 'unavailable':
       if (section.reason === 'restricted') {
-        return 'Earlier versions need git, which GitGlasses runs only in trusted folders.';
+        return t('Earlier versions need git, which GitGlasses runs only in trusted folders.');
       }
       if (section.reason === 'noGit') {
-        return 'Earlier versions need the git CLI, which this engine build does not have.';
+        return t('Earlier versions need the git CLI, which this engine build does not have.');
       }
       return undefined;
     case 'ready':
-      return section.value.versions.length === 0 ? 'No earlier versions.' : undefined;
+      return section.value.versions.length === 0 ? t('No earlier versions.') : undefined;
   }
 }
 
 /** What a section shows while it has no value of its own. */
 export function sectionNotice<T>(section: StorySection<T>, what: string): string | undefined {
-  if (section.state === 'loading') return `Loading ${what}…`;
-  if (section.state === 'failed') return `Could not load ${what}: ${section.message}`;
+  if (section.state === 'loading') return t('Loading {0}…', what);
+  if (section.state === 'failed') return t('Could not load {0}: {1}', what, section.message);
   return undefined;
 }

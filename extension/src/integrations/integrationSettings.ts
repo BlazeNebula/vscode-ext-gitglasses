@@ -2,6 +2,7 @@
 // quick-pick flows build gitglasses.integrations.hosts and .issues entries
 // through these, which keeps validation and de-duplication testable.
 
+import { t } from '../system/l10n';
 import type { HostSetting, IssueSetting } from './providerSetup';
 
 export interface ProviderChoice {
@@ -101,32 +102,36 @@ export function credentialSpec(providerId: string, host: string): CredentialSpec
   switch (providerId) {
     case 'github':
     case 'github-enterprise':
-      return { tokenPrompt: `GitHub personal access token for ${host} (scope: repo)` };
+      return { tokenPrompt: t('GitHub personal access token for {0} (scope: repo)', host) };
     case 'gitlab':
-      return { tokenPrompt: `GitLab personal access token for ${host} (scope: api)` };
+      return { tokenPrompt: t('GitLab personal access token for {0} (scope: api)', host) };
     case 'bitbucket':
       return {
-        tokenPrompt: 'Bitbucket API token, or a workspace/repository access token',
-        usernamePrompt:
+        tokenPrompt: t('Bitbucket API token, or a workspace/repository access token'),
+        usernamePrompt: t(
           'Atlassian account email the API token belongs to (leave empty for an access token)',
+        ),
         usernameRequired: false,
       };
     case 'bitbucketDC':
-      return { tokenPrompt: `Bitbucket Data Center HTTP access token for ${host}` };
+      return { tokenPrompt: t('Bitbucket Data Center HTTP access token for {0}', host) };
     case 'azuredevops':
       return {
-        tokenPrompt: `Azure DevOps personal access token for ${host} (Code: Read; Work Items: Read)`,
+        tokenPrompt: t(
+          'Azure DevOps personal access token for {0} (Code: Read; Work Items: Read)',
+          host,
+        ),
       };
     case 'jira':
       return {
-        tokenPrompt: `Jira API token for ${host}`,
-        usernamePrompt: `Atlassian account email for ${host}`,
+        tokenPrompt: t('Jira API token for {0}', host),
+        usernamePrompt: t('Atlassian account email for {0}', host),
         usernameRequired: true,
       };
     case 'linear':
-      return { tokenPrompt: 'Linear personal API key' };
+      return { tokenPrompt: t('Linear personal API key') };
     default:
-      return { tokenPrompt: `Personal access token for ${providerId} (${host})` };
+      return { tokenPrompt: t('Personal access token for {0} ({1})', providerId, host) };
   }
 }
 

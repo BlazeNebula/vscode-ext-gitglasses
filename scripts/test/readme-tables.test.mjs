@@ -9,11 +9,12 @@ import { commandsTable, renderReadmeTables, settingsTable } from '../lib/readme-
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const manifest = JSON.parse(readFileSync(path.join(root, 'extension', 'package.json'), 'utf8'));
+const nls = JSON.parse(readFileSync(path.join(root, 'extension', 'package.nls.json'), 'utf8'));
 const readme = readFileSync(path.join(root, 'extension', 'README.md'), 'utf8');
 
 describe('extension README tables', () => {
   it('match the manifest (run `node scripts/readme-tables.mjs` after changing settings or commands)', () => {
-    expect(renderReadmeTables(readme, manifest)).toBe(readme);
+    expect(renderReadmeTables(readme, manifest, nls)).toBe(readme);
   });
 
   it('list every setting and every palette command', () => {

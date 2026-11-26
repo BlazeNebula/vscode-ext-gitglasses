@@ -11,6 +11,7 @@ import { encodeRevisionUri } from '../scm/revisionContentProvider';
 import { historyEntryDiffSpec } from '../views/viewLogic';
 import { renderWebviewHtml } from './webviewHtml';
 import { graphPageSize } from '../system/settings';
+import { t } from '../system/l10n';
 
 const REFRESH_DEBOUNCE_MS = 300;
 
@@ -26,9 +27,7 @@ type HostToWebviewMessage =
   | { type: 'theme' };
 
 type WebviewToHostMessage =
-  | { type: 'ready' }
-  | { type: 'loadMore'; cursor: string }
-  | { type: 'openDiff'; sha: string };
+  { type: 'ready' } | { type: 'loadMore'; cursor: string } | { type: 'openDiff'; sha: string };
 
 export class TimelineWebviewHost implements vscode.Disposable {
   private panel: vscode.WebviewPanel | undefined;
@@ -48,7 +47,7 @@ export class TimelineWebviewHost implements vscode.Disposable {
     const editor = vscode.window.activeTextEditor;
     if (!editor || editor.document.uri.scheme !== 'file') {
       void vscode.window.showWarningMessage(
-        'GitGlasses: open a file to show its visual history.',
+        t('GitGlasses: open a file to show its visual history.'),
       );
       return;
     }
@@ -71,7 +70,7 @@ export class TimelineWebviewHost implements vscode.Disposable {
     }
     if (!located) {
       if (!quiet) {
-        void vscode.window.showWarningMessage('GitGlasses: file is not in a git repository.');
+        void vscode.window.showWarningMessage(t('GitGlasses: file is not in a git repository.'));
       }
       panel?.dispose();
       return;
@@ -81,7 +80,10 @@ export class TimelineWebviewHost implements vscode.Disposable {
     this.entriesBySha.clear();
     // The panel serializer reopens the history of the same file.
     void this.context.workspaceState.update(TIMELINE_FILE_KEY, uri.toString());
-    const title = `Visual History: ${located.relativePath.split('/').pop() ?? located.relativePath}`;
+    const title = t(
+      'Visual History: {0}',
+      located.relativePath.split('/').pop() ?? located.relativePath,
+    );
 
     if (this.panel && !panel) {
       this.panel.title = title;
@@ -115,9 +117,7 @@ export class TimelineWebviewHost implements vscode.Disposable {
     });
 
     this.panelDisposables.push(
-      panel.webview.onDidReceiveMessage((message: WebviewToHostMessage) =>
-        this.onMessage(message),
-      ),
+      panel.webview.onDidReceiveMessage((message: WebviewToHostMessage) => this.onMessage(message)),
       this.engine.onNotification('repo/didChange', (params) => {
         if (!Array.isArray(params?.changed)) return;
         if (params.changed.includes('HEAD') || params.changed.includes('refs')) {

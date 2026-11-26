@@ -11,6 +11,7 @@ import {
   emptyPageState,
 } from './viewLogic';
 import { relativeTime } from '../system/dates';
+import { t } from '../system/l10n';
 
 /** Commits the sample stops at; further pages are never requested. */
 const SAMPLE_LIMIT = 1000;
@@ -89,22 +90,22 @@ function windowNode(sampled: number, complete: boolean): ViewNode {
     vscode.TreeItemCollapsibleState.None,
   );
   item.iconPath = new vscode.ThemeIcon('history');
-  item.description = complete ? undefined : 'on HEAD';
+  item.description = complete ? undefined : t('on HEAD');
   item.tooltip = complete
-    ? 'Commit counts cover the whole history of HEAD.'
-    : `Commit counts cover the ${sampled} most recent commits on HEAD, not the whole history.`;
+    ? t('Commit counts cover the whole history of HEAD.')
+    : t('Commit counts cover the {0} most recent commits on HEAD, not the whole history.', sampled);
   item.contextValue = 'gitglassesMessage';
   return { item };
 }
 
 function widenNode(target: number, widen: () => void): ViewNode {
   const item = new vscode.TreeItem(
-    `Count the last ${target} commits`,
+    t('Count the last {0} commits', target),
     vscode.TreeItemCollapsibleState.None,
   );
   item.iconPath = new vscode.ThemeIcon('ellipsis');
   item.contextValue = 'gitglassesLoadMore';
-  item.command = { command: 'gitglasses.loadMore', title: 'Load More', arguments: [widen] };
+  item.command = { command: 'gitglasses.loadMore', title: t('Load More'), arguments: [widen] };
   return { item };
 }
 
@@ -115,11 +116,13 @@ function contributorNode(stat: ContributorStat, sampled: number, complete: boole
   );
   item.iconPath = new vscode.ThemeIcon('person');
   item.description = stat.email;
-  item.tooltip = `${stat.name} <${stat.email}>\n${contributorShare(
-    stat.count,
-    sampled,
-    complete,
-  )}, last ${relativeTime(stat.lastTime)}`;
+  item.tooltip = t(
+    '{0} <{1}>\n{2}, last {3}',
+    stat.name,
+    stat.email,
+    contributorShare(stat.count, sampled, complete),
+    relativeTime(stat.lastTime),
+  );
   item.contextValue = 'gitglassesContributor';
   return { item };
 }

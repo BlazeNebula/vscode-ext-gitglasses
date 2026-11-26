@@ -2,6 +2,7 @@
 // re-renders from the returned plan. No DOM access so vitest covers it.
 
 import type { RebaseEntry } from '@gitglasses/protocol';
+import { t } from '../shared/i18n';
 
 export type PlanAction = 'pick' | 'reword' | 'edit' | 'squash' | 'fixup' | 'drop';
 
@@ -145,19 +146,25 @@ export function validate(
   const errors: string[] = [];
   const kept = plan.filter((entry) => entry.action !== 'drop');
   if (kept.length === 0) {
-    errors.push('At least one commit must not be dropped.');
+    errors.push(t('At least one commit must not be dropped.'));
     return errors;
   }
   const first = kept[0];
   if (first.action === 'squash' || first.action === 'fixup') {
     errors.push(
-      `The first kept commit cannot be '${first.action}'; it has no earlier commit to combine into.`,
+      t(
+        "The first kept commit cannot be '{0}'; it has no earlier commit to combine into.",
+        first.action,
+      ),
     );
   }
   const unworded = plan.filter((entry) => entry.action === 'reword' && entry.message.trim() === '');
   if (messages && unworded.length > 0) {
     errors.push(
-      `Enter the new message for ${unworded.map((entry) => entry.sha.slice(0, 7)).join(', ')}, or pick instead of reword.`,
+      t(
+        'Enter the new message for {0}, or pick instead of reword.',
+        unworded.map((entry) => entry.sha.slice(0, 7)).join(', '),
+      ),
     );
   }
   if (messages) {
@@ -165,7 +172,10 @@ export function validate(
       const worded = squashes.filter((index) => plan[index].message.trim() !== '');
       if (worded.length > 1) {
         errors.push(
-          `${worded.map((index) => plan[index].sha.slice(0, 7)).join(' and ')} are squashed into the same commit, which takes one message: clear all but one of them.`,
+          t(
+            '{0} are squashed into the same commit, which takes one message: clear all but one of them.',
+            worded.map((index) => plan[index].sha.slice(0, 7)).join(' and '),
+          ),
         );
       }
     }
@@ -195,15 +205,14 @@ const AUTOSQUASH_PREFIX = /^(fixup|squash)! /;
 /** The commit a `fixup! …` / `squash! …` subject names, matched the way
  *  `git rebase --autosquash` does: an earlier commit with that subject, else
  *  one whose sha starts with it, else one whose subject starts with it. */
-function autosquashTarget(
-  subject: string,
-  earlier: readonly PlanEntry[],
-): PlanEntry | undefined {
+function autosquashTarget(subject: string, earlier: readonly PlanEntry[]): PlanEntry | undefined {
   let rest = subject;
   while (AUTOSQUASH_PREFIX.test(rest)) rest = rest.replace(AUTOSQUASH_PREFIX, '');
   return (
     earlier.find((entry) => entry.summary === rest) ??
-    (/^[0-9a-f]{4,40}$/.test(rest) ? earlier.find((entry) => entry.sha.startsWith(rest)) : undefined) ??
+    (/^[0-9a-f]{4,40}$/.test(rest)
+      ? earlier.find((entry) => entry.sha.startsWith(rest))
+      : undefined) ??
     earlier.find((entry) => entry.summary.startsWith(rest))
   );
 }

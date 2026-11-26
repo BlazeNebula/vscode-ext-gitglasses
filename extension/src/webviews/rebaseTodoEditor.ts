@@ -25,6 +25,7 @@ import {
 import type { HostToWebviewMessage, WebviewToHostMessage } from '../../webviews-src/rebase/ipc';
 import type { LogFn } from '../views/errorReport';
 import { errorMessage } from '../commands/ui';
+import { t } from '../system/l10n';
 
 export const REBASE_TODO_VIEW_TYPE = 'gitglasses.rebaseTodo';
 
@@ -44,7 +45,7 @@ class RebaseTodoEditorProvider implements vscode.CustomTextEditorProvider {
     panel.webview.html = renderWebviewHtml(panel.webview, distRoot, {
       script: 'rebase.js',
       style: 'rebase.css',
-      title: 'Interactive Rebase',
+      title: t('Interactive Rebase'),
     });
     let parsed = parseTodo(document.getText());
     const post = (message: HostToWebviewMessage): void => {
@@ -62,7 +63,9 @@ class RebaseTodoEditorProvider implements vscode.CustomTextEditorProvider {
       }
       if (!todoUnchanged(opened, await this.readText(document.uri))) {
         throw new Error(
-          'The list changed on disk since this editor opened it: git has already gone on with the rebase, so nothing was written.',
+          t(
+            'The list changed on disk since this editor opened it: git has already gone on with the rebase, so nothing was written.',
+          ),
         );
       }
       const edit = new vscode.WorkspaceEdit();
@@ -72,7 +75,7 @@ class RebaseTodoEditorProvider implements vscode.CustomTextEditorProvider {
         text,
       );
       if (!(await vscode.workspace.applyEdit(edit)) || !(await document.save())) {
-        throw new Error(`cannot write ${document.uri.fsPath}`);
+        throw new Error(t('cannot write {0}', document.uri.fsPath));
       }
       panel.dispose();
     };

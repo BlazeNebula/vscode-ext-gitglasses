@@ -5,6 +5,7 @@ import { commitNode } from './nodes';
 import { errorMessage } from '../commands/ui';
 import { CommitSearchQuery, describeQuery, parseSearchInput } from './searchQuery';
 import { searchCommitHistory } from './commitSearch';
+import { t } from '../system/l10n';
 
 const SEARCH_LIMIT = 200;
 const VIEW_ID = 'gitglasses.views.searchCompare';
@@ -22,10 +23,14 @@ type SearchState = 'idle' | 'running' | 'done';
 export function searchRefusal(error: unknown): string | undefined {
   const code = (error as { code?: unknown } | undefined)?.code;
   if (code === ErrorCodes.Restricted) {
-    return 'Searching by code change or file runs git, which GitGlasses does not do in Restricted Mode. Trust this folder to use it; message, author, date and sha searches still work.';
+    return t(
+      'Searching by code change or file runs git, which GitGlasses does not do in Restricted Mode. Trust this folder to use it; message, author, date and sha searches still work.',
+    );
   }
   if (code === ErrorCodes.MethodNotSupported) {
-    return 'Searching by code change or file needs the git command line, which is not available here. Message, author, date and sha searches still work.';
+    return t(
+      'Searching by code change or file needs the git command line, which is not available here. Message, author, date and sha searches still work.',
+    );
   }
   return undefined;
 }
@@ -63,16 +68,27 @@ export class SearchViewProvider extends ViewBase {
       return [header];
     }
     if (this.state === 'running') {
-      const found = this.results.length > 0 ? `, ${this.results.length} found so far` : '';
-      header = messageNode(`Searching commits ${label}…${found}`);
+      header = messageNode(
+        this.results.length > 0
+          ? t('Searching commits {0}…, {1} found so far', label, this.results.length)
+          : t('Searching commits {0}…', label),
+      );
       header.item.iconPath = new vscode.ThemeIcon('loading~spin');
     } else {
       const count = this.results.length;
-      const recent = this.partial ? ' in recent history (older commits were not searched)' : '';
+      const countText = this.truncated
+        ? t('{0}+ commits', count)
+        : count === 1
+          ? t('{0} commit', count)
+          : t('{0} commits', count);
       header = messageNode(
         count === 0
-          ? `No commits ${label}${recent}`
-          : `${count}${this.truncated ? '+' : ''} commit${count === 1 ? '' : 's'} ${label}${recent}`,
+          ? this.partial
+            ? t('No commits {0} in recent history (older commits were not searched)', label)
+            : t('No commits {0}', label)
+          : this.partial
+            ? t('{0} {1} in recent history (older commits were not searched)', countText, label)
+            : t('{0} {1}', countText, label),
       );
       header.item.iconPath = new vscode.ThemeIcon('search');
     }
@@ -83,7 +99,7 @@ export class SearchViewProvider extends ViewBase {
   /** Prompts for a query and runs a commit search on the active repo. */
   async searchCommits(): Promise<void> {
     const input = await vscode.window.showInputBox({
-      prompt: SEARCH_PROMPT,
+      prompt: t(SEARCH_PROMPT),
       placeHolder: 'login crash author:alice change:validateUser file:src/ after:30d',
       value: this.lastInput,
       validateInput: (value) => {
@@ -95,7 +111,7 @@ export class SearchViewProvider extends ViewBase {
     if (input === undefined || input.trim() === '') return;
     const parsed = parseSearchInput(input);
     if (!parsed.ok) {
-      void vscode.window.showWarningMessage(`GitGlasses: ${parsed.error}`);
+      void vscode.window.showWarningMessage(t('GitGlasses: {0}', parsed.error));
       return;
     }
     this.lastInput = input;
@@ -118,7 +134,7 @@ export class SearchViewProvider extends ViewBase {
       repo = undefined;
     }
     if (!repo) {
-      void vscode.window.showWarningMessage('GitGlasses: no git repository to search.');
+      void vscode.window.showWarningMessage(t('GitGlasses: no git repository to search.'));
       return;
     }
 
@@ -160,7 +176,7 @@ export class SearchViewProvider extends ViewBase {
       void vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
-          title: `GitGlasses: searching commits ${label}`,
+          title: t('GitGlasses: searching commits {0}', label),
           cancellable: true,
         },
         async (_progress, token) => {
@@ -181,10 +197,11 @@ export class SearchViewProvider extends ViewBase {
     } catch (error) {
       if (this.running !== cancel) return;
       if (cancel.token.isCancellationRequested) {
-        this.searchFailure = `Search cancelled: commits ${label}`;
+        this.searchFailure = t('Search cancelled: commits {0}', label);
       } else {
-        this.searchFailure = searchRefusal(error) ?? `Commit search failed: ${errorMessage(error)}`;
-        void vscode.window.showWarningMessage(`GitGlasses: ${this.searchFailure}`);
+        this.searchFailure =
+          searchRefusal(error) ?? t('Commit search failed: {0}', errorMessage(error));
+        void vscode.window.showWarningMessage(t('GitGlasses: {0}', this.searchFailure));
       }
     } finally {
       clearTimeout(notifyTimer);

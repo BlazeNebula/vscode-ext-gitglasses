@@ -4,6 +4,7 @@
 // provider's response JSON.
 
 import { CompletionRequest } from './aiProvider';
+import { t } from '../system/l10n';
 
 export interface HttpRequestSpec {
   url: string;
@@ -112,7 +113,11 @@ export function extractAnthropicText(response: unknown): ExtractedCompletion {
   } | null;
   if (message?.stop_reason === 'refusal') {
     const category = message.stop_details?.category;
-    return { problem: `the model declined to answer${category ? ` (${category})` : ''}` };
+    return {
+      problem: category
+        ? t('the model declined to answer ({0})', category)
+        : t('the model declined to answer'),
+    };
   }
   const content = message?.content;
   const text = Array.isArray(content)
@@ -123,7 +128,7 @@ export function extractAnthropicText(response: unknown): ExtractedCompletion {
     : '';
   if (text) return { text };
   if (message?.stop_reason === 'max_tokens') {
-    return { problem: 'the model used its whole output allowance before answering' };
+    return { problem: t('the model used its whole output allowance before answering') };
   }
   return {};
 }
@@ -177,15 +182,15 @@ export function extractOpenAiText(response: unknown): ExtractedCompletion {
   const choice = choices?.[0];
   const refusal = choice?.message?.refusal;
   if (typeof refusal === 'string' && refusal) {
-    return { problem: `the model declined to answer: ${refusal}` };
+    return { problem: t('the model declined to answer: {0}', refusal) };
   }
   const content = choice?.message?.content;
   if (typeof content === 'string' && content) return { text: content };
   if (choice?.finish_reason === 'length') {
-    return { problem: 'the model used its whole output allowance before answering' };
+    return { problem: t('the model used its whole output allowance before answering') };
   }
   if (choice?.finish_reason === 'content_filter') {
-    return { problem: "the provider's content filter withheld the answer" };
+    return { problem: t("the provider's content filter withheld the answer") };
   }
   return {};
 }
@@ -208,7 +213,8 @@ export function buildGeminiRequest(
   };
   // Gemini 3 and later take a thinking level; earlier models a budget, which
   // is left at its default.
-  if ((geminiMajorVersion(model) ?? 0) >= 3) generationConfig.thinkingConfig = { thinkingLevel: 'low' };
+  if ((geminiMajorVersion(model) ?? 0) >= 3)
+    generationConfig.thinkingConfig = { thinkingLevel: 'low' };
   const body: Record<string, unknown> = {
     contents: [{ role: 'user', parts: [{ text: req.prompt }] }],
     generationConfig,
@@ -241,7 +247,7 @@ export function extractGeminiText(response: unknown): ExtractedCompletion {
     promptFeedback?: { blockReason?: string };
   } | null;
   const blockReason = result?.promptFeedback?.blockReason;
-  if (blockReason) return { problem: `Gemini blocked the request (${blockReason})` };
+  if (blockReason) return { problem: t('Gemini blocked the request ({0})', blockReason) };
   const candidate = result?.candidates?.[0];
   const parts = candidate?.content?.parts;
   const text = Array.isArray(parts)
@@ -253,10 +259,10 @@ export function extractGeminiText(response: unknown): ExtractedCompletion {
   if (text) return { text };
   const finish = candidate?.finishReason;
   if (finish === 'MAX_TOKENS') {
-    return { problem: 'the model used its whole output allowance before answering' };
+    return { problem: t('the model used its whole output allowance before answering') };
   }
   if (finish && GEMINI_BLOCKED.has(finish)) {
-    return { problem: `Gemini withheld the answer (${finish})` };
+    return { problem: t('Gemini withheld the answer ({0})', finish) };
   }
   return {};
 }
@@ -286,7 +292,7 @@ export function extractOllamaText(response: unknown): ExtractedCompletion {
   const content = result?.message?.content;
   if (typeof content === 'string' && content) return { text: content };
   if (result?.done_reason === 'length') {
-    return { problem: 'the model used its whole output allowance before answering' };
+    return { problem: t('the model used its whole output allowance before answering') };
   }
   return {};
 }
@@ -303,7 +309,10 @@ export function ollamaModelNames(response: unknown): string[] {
 /** The Ollama model to use: the configured one, else the default when it is
  *  installed, else the first installed model, else the default (whose
  *  absence Ollama then reports by name). */
-export function pickOllamaModel(configured: string | undefined, installed: readonly string[]): string {
+export function pickOllamaModel(
+  configured: string | undefined,
+  installed: readonly string[],
+): string {
   if (configured) return configured;
   const preferred: string = DEFAULT_MODELS.ollama;
   const matches = (name: string): boolean => name === preferred || name.startsWith(`${preferred}:`);

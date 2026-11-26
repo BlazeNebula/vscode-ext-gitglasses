@@ -3,6 +3,7 @@
 // walkthrough's tab check.
 
 import { shortSha } from '@gitglasses/protocol/sha';
+import { t } from '../system/l10n';
 
 /** Subset of status/summary the branch card renders. */
 export interface BranchStatus {
@@ -29,11 +30,11 @@ export function formatAheadBehind(ahead: number, behind: number): string {
  *  resolved. */
 export function formatDirtySummary(status: BranchStatus): string {
   const parts: string[] = [];
-  if (status.conflicted.length > 0) parts.push(`${status.conflicted.length} conflicted`);
-  if (status.staged.length > 0) parts.push(`${status.staged.length} staged`);
-  if (status.unstaged.length > 0) parts.push(`${status.unstaged.length} unstaged`);
-  if (status.untracked.length > 0) parts.push(`${status.untracked.length} untracked`);
-  return parts.length > 0 ? parts.join(', ') : 'clean';
+  if (status.conflicted.length > 0) parts.push(t('{0} conflicted', status.conflicted.length));
+  if (status.staged.length > 0) parts.push(t('{0} staged', status.staged.length));
+  if (status.unstaged.length > 0) parts.push(t('{0} unstaged', status.unstaged.length));
+  if (status.untracked.length > 0) parts.push(t('{0} untracked', status.untracked.length));
+  return parts.length > 0 ? parts.join(t(', ')) : t('clean');
 }
 
 /** Where HEAD points, as repo/state reports it. */
@@ -48,9 +49,11 @@ export interface HeadInfo {
 
 /** Branch card title: the branch, or what HEAD is when it names none. */
 export function branchCardTitle(status: BranchStatus, head?: HeadInfo): string {
-  if (head?.unborn) return head.branch || status.branch || 'No commits yet';
-  if (head?.detached) return head.oid ? `HEAD detached at ${shortSha(head.oid)}` : 'HEAD detached';
-  return status.branch || head?.branch || 'HEAD detached';
+  if (head?.unborn) return head.branch || status.branch || t('No commits yet');
+  if (head?.detached) {
+    return head.oid ? t('HEAD detached at {0}', shortSha(head.oid)) : t('HEAD detached');
+  }
+  return status.branch || head?.branch || t('HEAD detached');
 }
 
 /** Branch card description: arrows, upstream, and dirty-state summary. An
@@ -59,13 +62,13 @@ export function branchCardTitle(status: BranchStatus, head?: HeadInfo): string {
 export function branchCardDescription(status: BranchStatus, head?: HeadInfo): string {
   const parts: string[] = [];
   if (head?.unborn) {
-    parts.push('no commits yet');
+    parts.push(t('no commits yet'));
   } else if (head?.detached) {
-    parts.push('no branch');
+    parts.push(t('no branch'));
   } else {
     const arrows = formatAheadBehind(status.ahead, status.behind);
     if (arrows) parts.push(arrows);
-    parts.push(status.upstream ?? 'no upstream');
+    parts.push(status.upstream ?? t('no upstream'));
   }
   parts.push(formatDirtySummary(status));
   return parts.join(' · ');
@@ -101,20 +104,21 @@ export function branchCardActions(
 
 /** The label of a branch card action, with the commit counts that apply. */
 export function branchActionLabel(action: BranchAction, status: BranchStatus): string {
-  const commits = (count: number): string => `${count} commit${count === 1 ? '' : 's'}`;
+  const commits = (count: number): string =>
+    count === 1 ? t('{0} commit', count) : t('{0} commits', count);
   switch (action) {
     case 'commit':
-      return 'Commit…';
+      return t('Commit…');
     case 'push':
-      return `Push ${commits(status.ahead)}`;
+      return t('Push {0}', commits(status.ahead));
     case 'publish':
-      return 'Publish Branch';
+      return t('Publish Branch');
     case 'pull':
-      return status.behind > 0 ? `Pull ${commits(status.behind)}` : 'Pull';
+      return status.behind > 0 ? t('Pull {0}', commits(status.behind)) : t('Pull');
     case 'switchBranch':
-      return 'Switch Branch…';
+      return t('Switch Branch…');
     case 'createBranch':
-      return 'Create Branch…';
+      return t('Create Branch…');
   }
 }
 

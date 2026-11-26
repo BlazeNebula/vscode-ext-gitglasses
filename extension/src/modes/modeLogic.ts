@@ -2,6 +2,8 @@
 // annotation feature states before leaving normal mode and restores them when
 // returning; zen/review switches in between keep the original capture.
 
+import { t } from '../system/l10n';
+
 export type Mode = 'normal' | 'zen' | 'review';
 
 export const MODES: readonly Mode[] = ['normal', 'zen', 'review'];
@@ -71,7 +73,7 @@ export function switchMode(
 
 /** Status bar label; undefined hides the item (normal mode). */
 export function statusBarText(mode: Mode): string | undefined {
-  if (mode === 'zen') return '$(eye) Zen';
-  if (mode === 'review') return '$(checklist) Review';
+  if (mode === 'zen') return t('$(eye) Zen');
+  if (mode === 'review') return t('$(checklist) Review');
   return undefined;
 }

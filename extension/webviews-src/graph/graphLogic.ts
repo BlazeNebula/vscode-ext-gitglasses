@@ -2,6 +2,7 @@
 // No DOM access: everything here is unit-testable under plain node.
 
 import type { GraphRef, GraphRow } from '@gitglasses/protocol';
+import { t } from '../shared/i18n';
 
 // --- Row windowing ----------------------------------------------------------
 
@@ -321,19 +322,19 @@ export function relativeTime(
   nowUnixSeconds: number = Date.now() / 1000,
 ): string {
   const deltaSec = nowUnixSeconds - unixSeconds;
-  const units: [number, string][] = [
-    [60 * 60 * 24 * 365, 'year'],
-    [60 * 60 * 24 * 30, 'month'],
-    [60 * 60 * 24 * 7, 'week'],
-    [60 * 60 * 24, 'day'],
-    [60 * 60, 'hour'],
-    [60, 'minute'],
+  const units: [number, string, string][] = [
+    [60 * 60 * 24 * 365, '{0} year ago', '{0} years ago'],
+    [60 * 60 * 24 * 30, '{0} month ago', '{0} months ago'],
+    [60 * 60 * 24 * 7, '{0} week ago', '{0} weeks ago'],
+    [60 * 60 * 24, '{0} day ago', '{0} days ago'],
+    [60 * 60, '{0} hour ago', '{0} hours ago'],
+    [60, '{0} minute ago', '{0} minutes ago'],
   ];
-  for (const [seconds, name] of units) {
+  for (const [seconds, one, many] of units) {
     const value = Math.floor(deltaSec / seconds);
-    if (value >= 1) return `${value} ${name}${value > 1 ? 's' : ''} ago`;
+    if (value >= 1) return t(value === 1 ? one : many, value);
   }
-  return 'just now';
+  return t('just now');
 }
 
 /** Date-column text for a row: the author date, which blame, Commits and File
@@ -546,10 +547,10 @@ export function findCountLabel(state: {
   truncated: boolean;
 }): string {
   if (!state.query) return '';
-  if (state.total === undefined) return 'Searching…';
-  if (state.total === 0) return 'No results';
+  if (state.total === undefined) return t('Searching…');
+  if (state.total === 0) return t('No results');
   const total = `${state.total}${state.truncated ? '+' : ''}`;
-  return state.position > 0 ? `${state.position} of ${total}` : `${total} found`;
+  return state.position > 0 ? t('{0} of {1}', state.position, total) : t('{0} found', total);
 }
 
 // --- Context menu origin ----------------------------------------------------
@@ -684,40 +685,40 @@ export function rowMenu(
   let items: MenuItem<RowMenuAction>[];
   if (kind === 'wip') {
     items = [
-      { action: 'showDetails', label: 'Show Changes' },
-      { action: 'openScm', label: 'Open Source Control' },
-      { action: 'stashChanges', label: 'Stash Changes…', group: true },
+      { action: 'showDetails', label: t('Show Changes') },
+      { action: 'openScm', label: t('Open Source Control') },
+      { action: 'stashChanges', label: t('Stash Changes…'), group: true },
     ];
   } else if (kind === 'stash') {
     items = [
-      { action: 'showDetails', label: 'Show Stash Details' },
-      { action: 'openChanges', label: 'Open All Changes' },
-      { action: 'stashApply', label: 'Apply Stash', group: true },
-      { action: 'stashPop', label: 'Pop Stash' },
-      { action: 'stashDrop', label: 'Drop Stash…' },
-      { action: 'copySha', label: 'Copy SHA', group: true },
+      { action: 'showDetails', label: t('Show Stash Details') },
+      { action: 'openChanges', label: t('Open All Changes') },
+      { action: 'stashApply', label: t('Apply Stash'), group: true },
+      { action: 'stashPop', label: t('Pop Stash') },
+      { action: 'stashDrop', label: t('Drop Stash…') },
+      { action: 'copySha', label: t('Copy SHA'), group: true },
     ];
   } else {
     items = [
-      { action: 'showDetails', label: 'Show Commit Details' },
-      { action: 'openChanges', label: 'Open All Changes' },
+      { action: 'showDetails', label: t('Show Commit Details') },
+      { action: 'openChanges', label: t('Open All Changes') },
       ...(selectedCommits === 2
-        ? [{ action: 'compare' as const, label: 'Compare Selected Commits' }]
+        ? [{ action: 'compare' as const, label: t('Compare Selected Commits') }]
         : []),
-      { action: 'createBranch', label: 'Create Branch Here…', group: true },
-      { action: 'createTag', label: 'Create Tag Here…' },
-      { action: 'switchDetached', label: 'Switch to Commit (Detached)' },
+      { action: 'createBranch', label: t('Create Branch Here…'), group: true },
+      { action: 'createTag', label: t('Create Tag Here…') },
+      { action: 'switchDetached', label: t('Switch to Commit (Detached)') },
       {
         action: 'cherryPick',
-        label: selectedCommits > 1 ? 'Cherry-pick Commits' : 'Cherry-pick Commit',
+        label: selectedCommits > 1 ? t('Cherry-pick Commits') : t('Cherry-pick Commit'),
         group: true,
       },
-      { action: 'revert', label: selectedCommits > 1 ? 'Revert Commits' : 'Revert Commit' },
-      { action: 'reset', label: 'Reset Current Branch to Here…' },
-      { action: 'merge', label: 'Merge into Current Branch…' },
-      { action: 'rebase', label: 'Rebase Current Branch onto Here…' },
-      { action: 'copySha', label: 'Copy SHA', group: true },
-      { action: 'copyMessage', label: 'Copy Message' },
+      { action: 'revert', label: selectedCommits > 1 ? t('Revert Commits') : t('Revert Commit') },
+      { action: 'reset', label: t('Reset Current Branch to Here…') },
+      { action: 'merge', label: t('Merge into Current Branch…') },
+      { action: 'rebase', label: t('Rebase Current Branch onto Here…') },
+      { action: 'copySha', label: t('Copy SHA'), group: true },
+      { action: 'copyMessage', label: t('Copy Message') },
     ];
   }
   return options.canMutate ? items : withoutMutations(items, MUTATING_ROW_ACTIONS);
@@ -735,8 +736,8 @@ export function refMenu(
   switch (ref.kind) {
     case 'head':
       items = [
-        { action: 'createBranch', label: 'Create Branch Here…' },
-        { action: 'copyName', label: 'Copy Name', group: true },
+        { action: 'createBranch', label: t('Create Branch Here…') },
+        { action: 'copyName', label: t('Copy Name'), group: true },
       ];
       break;
     case 'branch':
@@ -744,38 +745,38 @@ export function refMenu(
         ...(current
           ? []
           : [
-              { action: 'checkout' as const, label: `Checkout ${ref.name}` },
-              { action: 'merge' as const, label: `Merge ${ref.name} into Current Branch…` },
-              { action: 'rebase' as const, label: `Rebase Current Branch onto ${ref.name}…` },
+              { action: 'checkout' as const, label: t('Checkout {0}', ref.name) },
+              { action: 'merge' as const, label: t('Merge {0} into Current Branch…', ref.name) },
+              { action: 'rebase' as const, label: t('Rebase Current Branch onto {0}…', ref.name) },
             ]),
-        { action: 'createBranch', label: 'Create Branch Here…', group: true },
-        { action: 'rename', label: 'Rename Branch…' },
-        ...(current ? [] : [{ action: 'delete' as const, label: 'Delete Branch…' }]),
-        { action: 'push', label: 'Push Branch', group: true },
-        { action: 'copyName', label: 'Copy Branch Name', group: true },
+        { action: 'createBranch', label: t('Create Branch Here…'), group: true },
+        { action: 'rename', label: t('Rename Branch…') },
+        ...(current ? [] : [{ action: 'delete' as const, label: t('Delete Branch…') }]),
+        { action: 'push', label: t('Push Branch'), group: true },
+        { action: 'copyName', label: t('Copy Branch Name'), group: true },
       ];
       break;
     case 'remote':
       items = [
-        { action: 'checkout', label: `Checkout ${ref.name}` },
-        { action: 'merge', label: `Merge ${ref.name} into Current Branch…` },
-        { action: 'rebase', label: `Rebase Current Branch onto ${ref.name}…` },
-        { action: 'createBranch', label: 'Create Branch Here…', group: true },
-        { action: 'copyName', label: 'Copy Branch Name', group: true },
+        { action: 'checkout', label: t('Checkout {0}', ref.name) },
+        { action: 'merge', label: t('Merge {0} into Current Branch…', ref.name) },
+        { action: 'rebase', label: t('Rebase Current Branch onto {0}…', ref.name) },
+        { action: 'createBranch', label: t('Create Branch Here…'), group: true },
+        { action: 'copyName', label: t('Copy Branch Name'), group: true },
       ];
       break;
     case 'tag':
       items = [
-        { action: 'checkout', label: `Checkout ${ref.name} (Detached)` },
-        { action: 'merge', label: `Merge ${ref.name} into Current Branch…` },
-        { action: 'createBranch', label: 'Create Branch Here…', group: true },
-        { action: 'pushTag', label: 'Push Tag…', group: true },
-        { action: 'deleteTag', label: 'Delete Tag…' },
-        { action: 'copyName', label: 'Copy Tag Name', group: true },
+        { action: 'checkout', label: t('Checkout {0} (Detached)', ref.name) },
+        { action: 'merge', label: t('Merge {0} into Current Branch…', ref.name) },
+        { action: 'createBranch', label: t('Create Branch Here…'), group: true },
+        { action: 'pushTag', label: t('Push Tag…'), group: true },
+        { action: 'deleteTag', label: t('Delete Tag…') },
+        { action: 'copyName', label: t('Copy Tag Name'), group: true },
       ];
       break;
     case 'stash':
-      items = [{ action: 'copyName', label: 'Copy Stash Name' }];
+      items = [{ action: 'copyName', label: t('Copy Stash Name') }];
       break;
   }
   return options.canMutate ? items : withoutMutations(items, MUTATING_REF_ACTIONS);
@@ -807,14 +808,14 @@ export function filterLabel(
   selected: readonly string[] | undefined,
   options: readonly BranchOption[],
 ): string {
-  if (!selected || selected.length === 0) return 'All Branches';
+  if (!selected || selected.length === 0) return t('All Branches');
   if (selected.length === 1) {
     return (
       options.find((option) => option.ref === selected[0])?.name ??
       selected[0].replace(/^refs\/(heads|remotes)\//, '')
     );
   }
-  return `${selected.length} Branches`;
+  return t('{0} Branches', selected.length);
 }
 
 // --- Columns ----------------------------------------------------------------

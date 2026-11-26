@@ -4,6 +4,7 @@
 // show their engine-unavailable welcome, which offers Restart Engine too.
 
 import * as vscode from 'vscode';
+import { t } from '../system/l10n';
 
 export interface EngineHealthDeps {
   showLog(): void;
@@ -20,8 +21,8 @@ export interface EngineHealth {
 
 export function createEngineHealth(deps: EngineHealthDeps): EngineHealth {
   let crashReported = false;
-  const showLog = 'Show Log';
-  const restart = 'Restart Engine';
+  const showLog = t('Show Log');
+  const restart = t('Restart Engine');
   return {
     onCrash(): void {
       // The first crash of a session is worth a word; the respawn follows on
@@ -30,7 +31,7 @@ export function createEngineHealth(deps: EngineHealthDeps): EngineHealth {
       crashReported = true;
       void vscode.window
         .showWarningMessage(
-          'GitGlasses: the engine stopped unexpectedly and is being restarted.',
+          t('GitGlasses: the engine stopped unexpectedly and is being restarted.'),
           showLog,
         )
         .then((choice) => {
@@ -41,8 +42,9 @@ export function createEngineHealth(deps: EngineHealthDeps): EngineHealth {
       deps.refreshViews();
       void vscode.window
         .showErrorMessage(
-          'GitGlasses: the engine keeps crashing, so it was stopped. Restart it, or see the log ' +
-            'for what failed.',
+          t(
+            'GitGlasses: the engine keeps crashing, so it was stopped. Restart it, or see the log for what failed.',
+          ),
           restart,
           showLog,
         )

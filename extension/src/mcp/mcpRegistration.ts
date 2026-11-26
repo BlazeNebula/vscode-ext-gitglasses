@@ -14,6 +14,7 @@ import {
   type McpLaunch,
   type NodeRuntime,
 } from './mcpLogic';
+import { t } from '../system/l10n';
 
 /** The id declared under contributes.mcpServerDefinitionProviders. */
 export const MCP_PROVIDER_ID = 'gitglasses.mcp';
@@ -181,17 +182,25 @@ export function registerMcpServer(host: McpRegistrationHost): McpRegistration {
     if (!editor) return { state: 'noHost' };
     if (!host.enabled()) return { state: 'off', host: editor };
     if (host.cliPath === undefined) {
-      return { state: 'unavailable', host: editor, reason: 'this build has no bundled server' };
+      return {
+        state: 'unavailable',
+        host: editor,
+        reason: t('this build has no bundled server'),
+      };
     }
     if (runtimeMissing) {
       return {
         state: 'unavailable',
         host: editor,
-        reason: `no Node.js ${MIN_NODE_MAJOR} or newer to start it with`,
+        reason: t('no Node.js {0} or newer to start it with', MIN_NODE_MAJOR),
       };
     }
     if (registrationFailed) {
-      return { state: 'unavailable', host: editor, reason: 'the editor refused the registration' };
+      return {
+        state: 'unavailable',
+        host: editor,
+        reason: t('the editor refused the registration'),
+      };
     }
     const folders = host.folders();
     if (folders.length === 0) return { state: 'noFolder', host: editor };

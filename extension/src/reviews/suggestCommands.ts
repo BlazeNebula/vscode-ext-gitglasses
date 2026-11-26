@@ -19,6 +19,7 @@ import type { ConnectedHosting, IntegrationService } from '../integrations/integ
 import { toAuthContext } from '../integrations/providerSetup';
 import { errorMessage } from '../commands/ui';
 import { envelopeToJson } from '../patches/patchLogic';
+import { t } from '../system/l10n';
 import {
   buildPatchCommentBody,
   buildSuggestionBody,
@@ -94,12 +95,13 @@ async function sharePatchFallback(
     upload,
   });
   const buttons = fallbackButtons(upload, envelope !== undefined);
+  const preview = t(PREVIEW_PATCH);
   let choice = await vscode.window.showWarningMessage(
-    "Can't anchor a suggestion here — post it as a comment with a patch instead?",
+    t("Can't anchor a suggestion here — post it as a comment with a patch instead?"),
     { modal: true, detail },
     ...buttons,
   );
-  if (choice === PREVIEW_PATCH && patch) {
+  if (choice === preview && patch) {
     // The patch opens to read in full, and the choice is asked again without
     // a modal, which would keep the editor from scrolling it. The envelope
     // around the patch adds only the pull request's head commit and branch,
@@ -110,11 +112,15 @@ async function sharePatchFallback(
     });
     await vscode.window.showTextDocument(document, { preview: true });
     choice = await vscode.window.showWarningMessage(
-      `Post the suggestion for ${input.relativePath} on #${pr.number} as a comment with this patch?`,
-      ...buttons.filter((button) => button !== PREVIEW_PATCH),
+      t(
+        'Post the suggestion for {0} on #{1} as a comment with this patch?',
+        input.relativePath,
+        pr.number,
+      ),
+      ...buttons.filter((button) => button !== preview),
     );
   }
-  if (choice === undefined || choice === PREVIEW_PATCH) return;
+  if (choice === undefined || choice === preview) return;
 
   let patchUrl: string | undefined;
   if (upload && choice === upload.action && json && supportsSnippets(hosting.provider)) {
@@ -138,7 +144,7 @@ async function sharePatchFallback(
       }));
     } catch (error) {
       void vscode.window.showErrorMessage(
-        `GitGlasses: uploading the patch failed: ${errorMessage(error)}`,
+        t('GitGlasses: uploading the patch failed: {0}', errorMessage(error)),
       );
       return;
     }
@@ -155,14 +161,20 @@ async function sharePatchFallback(
   });
   try {
     const { url } = await hosting.provider.createPullRequestComment(hosting.auth, pr, body);
+    const openLabel = t('Open');
     const open = await vscode.window.showInformationMessage(
-      `GitGlasses: suggestion posted as a comment on ${pr.repo.owner}/${pr.repo.name}#${pr.number}.`,
-      'Open',
+      t(
+        'GitGlasses: suggestion posted as a comment on {0}/{1}#{2}.',
+        pr.repo.owner,
+        pr.repo.name,
+        pr.number,
+      ),
+      openLabel,
     );
-    if (open === 'Open') void vscode.env.openExternal(vscode.Uri.parse(url));
+    if (open === openLabel) void vscode.env.openExternal(vscode.Uri.parse(url));
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `GitGlasses: posting the comment failed: ${errorMessage(error)}`,
+      t('GitGlasses: posting the comment failed: {0}', errorMessage(error)),
     );
   }
 }
@@ -179,11 +191,13 @@ async function readAtHead(
   localHead: string,
 ): Promise<{ text: string } | { problem: string }> {
   const prHead = shortSha(pr.headSha);
-  const notLocal =
-    `your branch is at ${shortSha(localHead) || 'no commit'} and the pull request head ` +
-    `${prHead} is not in this repository. Pull (or push) so they match, then try again.`;
+  const notLocal = t(
+    'your branch is at {0} and the pull request head {1} is not in this repository. Pull (or push) so they match, then try again.',
+    shortSha(localHead) || t('no commit'),
+    prHead,
+  );
   if (!isFullSha(pr.headSha)) {
-    return { problem: 'the pull request did not report its head commit.' };
+    return { problem: t('the pull request did not report its head commit.') };
   }
   try {
     const file = await engine.request('rev/fileAtRev', {
@@ -192,14 +206,18 @@ async function readAtHead(
       rev: pr.headSha,
     });
     if (file.binary)
-      return { problem: `${relativePath} is a binary file at the pull request head.` };
+      return { problem: t('{0} is a binary file at the pull request head.', relativePath) };
     if (file.truncated) {
-      return { problem: `${relativePath} is too large to check against the pull request head.` };
+      return {
+        problem: t('{0} is too large to check against the pull request head.', relativePath),
+      };
     }
     return { text: file.contents };
   } catch (error) {
     return localHead.toLowerCase() === pr.headSha.toLowerCase()
-      ? { problem: `reading ${relativePath} at ${prHead} failed: ${errorMessage(error)}` }
+      ? {
+          problem: t('reading {0} at {1} failed: {2}', relativePath, prHead, errorMessage(error)),
+        }
       : { problem: notLocal };
   }
 }
@@ -214,20 +232,22 @@ export function registerSuggestChange(
     if (!editor || editor.document.uri.scheme !== 'file') return;
     if (editor.selection.isEmpty) {
       void vscode.window.showInformationMessage(
-        'GitGlasses: select the lines to suggest a change for.',
+        t('GitGlasses: select the lines to suggest a change for.'),
       );
       return;
     }
     if (editor.document.isDirty) {
       void vscode.window.showWarningMessage(
-        'GitGlasses: save the file first — suggestions anchor to the pull request head, and unsaved edits shift the lines.',
+        t(
+          'GitGlasses: save the file first — suggestions anchor to the pull request head, and unsaved edits shift the lines.',
+        ),
       );
       return;
     }
 
     const located = await repos.locateOrDiscover(editor.document.uri);
     if (!located) {
-      void vscode.window.showWarningMessage('GitGlasses: file is not in a git repository.');
+      void vscode.window.showWarningMessage(t('GitGlasses: file is not in a git repository.'));
       return;
     }
 
@@ -242,7 +262,7 @@ export function registerSuggestChange(
     }
     if (branch === '') {
       void vscode.window.showWarningMessage(
-        'GitGlasses: could not determine the current branch (detached HEAD?).',
+        t('GitGlasses: could not determine the current branch (detached HEAD?).'),
       );
       return;
     }
@@ -252,13 +272,16 @@ export function registerSuggestChange(
       found = await integrations.findPullRequestForBranch(located.rootPath, branch, true);
     } catch (error) {
       void vscode.window.showErrorMessage(
-        `GitGlasses: looking up the pull request failed: ${errorMessage(error)}`,
+        t('GitGlasses: looking up the pull request failed: {0}', errorMessage(error)),
       );
       return;
     }
     if (!found) {
       void vscode.window.showInformationMessage(
-        `GitGlasses: no open pull request from branch "${branch}" (or no connected integration for its remote).`,
+        t(
+          'GitGlasses: no open pull request from branch "{0}" (or no connected integration for its remote).',
+          branch,
+        ),
       );
       return;
     }
@@ -266,7 +289,7 @@ export function registerSuggestChange(
     const canSuggest = supportsReviewSuggestions(hosting.provider);
     if (!canSuggest && !supportsPrComments(hosting.provider)) {
       void vscode.window.showInformationMessage(
-        `GitGlasses: ${hosting.providerId} does not support review suggestions.`,
+        t('GitGlasses: {0} does not support review suggestions.', hosting.providerId),
       );
       return;
     }
@@ -285,16 +308,25 @@ export function registerSuggestChange(
     const head = await readAtHead(engine, located.repoId, located.relativePath, pr, localHead);
     if ('problem' in head) {
       void vscode.window.showWarningMessage(
-        `GitGlasses: can't suggest a change on ${pr.repo.owner}/${pr.repo.name}#${pr.number}: ${head.problem}`,
+        t(
+          "GitGlasses: can't suggest a change on {0}/{1}#{2}: {3}",
+          pr.repo.owner,
+          pr.repo.name,
+          pr.number,
+          head.problem,
+        ),
       );
       return;
     }
     const mismatch = firstMismatchedLine(editor.document.getText(), head.text, range.endLine);
     if (mismatch !== undefined) {
       void vscode.window.showWarningMessage(
-        `GitGlasses: line ${mismatch} of ${located.relativePath} differs from the pull request head ` +
-          `(${shortSha(pr.headSha)}), so the suggestion would land on different lines. Commit and ` +
-          'push your changes, or pull the latest, then try again.',
+        t(
+          'GitGlasses: line {0} of {1} differs from the pull request head ({2}), so the suggestion would land on different lines. Commit and push your changes, or pull the latest, then try again.',
+          mismatch,
+          located.relativePath,
+          shortSha(pr.headSha),
+        ),
       );
       return;
     }
@@ -309,13 +341,19 @@ export function registerSuggestChange(
     );
 
     const replacement = await vscode.window.showInputBox({
-      prompt: `Replacement for lines ${range.startLine}-${range.endLine} on #${pr.number} "${pr.title}"`,
+      prompt: t(
+        'Replacement for lines {0}-{1} on #{2} "{3}"',
+        range.startLine,
+        range.endLine,
+        pr.number,
+        pr.title,
+      ),
       value: selectedText,
       ignoreFocusOut: true,
     });
     if (replacement === undefined) return;
     const comment = await vscode.window.showInputBox({
-      prompt: 'Optional comment (leave empty for none)',
+      prompt: t('Optional comment (leave empty for none)'),
       ignoreFocusOut: true,
     });
     if (comment === undefined) return;
@@ -338,23 +376,27 @@ export function registerSuggestChange(
 
     const lines =
       range.startLine === range.endLine
-        ? `line ${range.startLine}`
-        : `lines ${range.startLine}-${range.endLine}`;
+        ? t('line {0}', range.startLine)
+        : t('lines {0}-{1}', range.startLine, range.endLine);
     const behind =
       localHead.toLowerCase() === pr.headSha.toLowerCase()
         ? ''
-        : `\n\nYour branch is at ${shortSha(localHead)} and the pull request head is ` +
-          `${shortSha(pr.headSha)}; ${located.relativePath} reads the same at both down to ` +
-          'the selection.';
+        : t(
+            '\n\nYour branch is at {0} and the pull request head is {1}; {2} reads the same at both down to the selection.',
+            shortSha(localHead),
+            shortSha(pr.headSha),
+            located.relativePath,
+          );
+    const post = t('Post Suggestion');
     const confirm = await vscode.window.showInformationMessage(
-      `Post a suggestion on ${pr.repo.owner}/${pr.repo.name}#${pr.number}?`,
+      t('Post a suggestion on {0}/{1}#{2}?', pr.repo.owner, pr.repo.name, pr.number),
       {
         modal: true,
         detail: `"${pr.title}"\n\n${located.relativePath}, ${lines}${behind}`,
       },
-      'Post Suggestion',
+      post,
     );
-    if (confirm !== 'Post Suggestion') return;
+    if (confirm !== post) return;
 
     const body = buildSuggestionBody({
       replacement,
@@ -370,11 +412,12 @@ export function registerSuggestChange(
         endLine: range.endLine,
         body,
       });
+      const openLabel = t('Open');
       const open = await vscode.window.showInformationMessage(
-        `GitGlasses: suggestion posted to ${pr.repo.owner}/${pr.repo.name}#${pr.number}.`,
-        'Open',
+        t('GitGlasses: suggestion posted to {0}/{1}#{2}.', pr.repo.owner, pr.repo.name, pr.number),
+        openLabel,
       );
-      if (open === 'Open') void vscode.env.openExternal(vscode.Uri.parse(url));
+      if (open === openLabel) void vscode.env.openExternal(vscode.Uri.parse(url));
     } catch (error) {
       if (error instanceof ProviderError && isAnchorRejection(error.status)) {
         if (supportsPrComments(hosting.provider)) {
@@ -382,13 +425,14 @@ export function registerSuggestChange(
           return;
         }
         void vscode.window.showErrorMessage(
-          'GitGlasses: the provider rejected the comment anchor — the selected lines are not ' +
-            'part of the pull request diff.',
+          t(
+            'GitGlasses: the provider rejected the comment anchor — the selected lines are not part of the pull request diff.',
+          ),
         );
         return;
       }
       void vscode.window.showErrorMessage(
-        `GitGlasses: posting the suggestion failed: ${errorMessage(error)}`,
+        t('GitGlasses: posting the suggestion failed: {0}', errorMessage(error)),
       );
     }
   });

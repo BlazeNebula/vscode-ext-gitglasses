@@ -5,6 +5,20 @@ All notable changes to GitGlasses are listed here. The format follows
 even minor version (0.2.x) are stable; odd minor versions (0.3.x) ship on the
 pre-release channel.
 
+## [Unreleased]
+
+### Added
+
+- Simplified Chinese localization. Every message the extension and its
+  webviews show now goes through VS Code's localization API, the manifest
+  strings are localized with `package.nls.json`, and a Simplified Chinese
+  translation ships in `l10n/bundle.l10n.zh-cn.json` and
+  `webviews-src/shared/locales/zh-cn.json`. English text is unchanged, and so
+  are the display names of Git, GitHub, GitLab, Bitbucket and AI providers.
+  The repository's `docs/localization.md` explains how to add a language or
+  change a translation; `node scripts/check-l10n.mjs` keeps the catalogues
+  and the source in step.
+
 ## [0.4.2] - 2026-10-28
 
 ### MCP server turned off for now

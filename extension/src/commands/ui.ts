@@ -4,6 +4,7 @@
 
 import * as vscode from 'vscode';
 import { Confirmation } from './confirmations';
+import { t } from '../system/l10n';
 
 export interface PickOptions {
   title?: string;
@@ -80,12 +81,13 @@ export function showInput(options: InputOptions = {}): Promise<string | 'back' |
 /** Modal confirmation for a destructive git operation; the detail shows the
  *  exact git command that will run. */
 export async function confirmDestructive(confirmation: Confirmation): Promise<boolean> {
+  const proceed = t('Proceed');
   const choice = await vscode.window.showWarningMessage(
     confirmation.message,
     { modal: true, detail: confirmation.detail },
-    'Proceed',
+    proceed,
   );
-  return choice === 'Proceed';
+  return choice === proceed;
 }
 
 // Commands behind the conflict and failure notifications' buttons
@@ -102,16 +104,23 @@ const CONTINUABLE = new Set(['Merge', 'Rebase', 'Cherry-pick', 'Revert', 'Pull']
 /** Warning shown when a mutation reports {conflicts: true}, with buttons to
  *  open the conflicted files and to continue or abort the operation. */
 export function showConflictGuidance(operation: string): void {
-  const open = 'Open Conflicts';
-  const resume = 'Continue';
-  const abort = 'Abort';
+  const label = t(operation);
+  const open = t('Open Conflicts');
+  const resume = t('Continue');
+  const abort = t('Abort');
   const continuable = CONTINUABLE.has(operation);
   const buttons = continuable ? [open, resume, abort] : [open];
   void vscode.window
     .showWarningMessage(
       continuable
-        ? `${operation} stopped on conflicts. Resolve the conflicted files and stage them, then continue, or abort to go back.`
-        : `${operation} stopped on conflicts. Resolve the conflicted files and stage them in Source Control.`,
+        ? t(
+            '{0} stopped on conflicts. Resolve the conflicted files and stage them, then continue, or abort to go back.',
+            label,
+          )
+        : t(
+            '{0} stopped on conflicts. Resolve the conflicted files and stage them in Source Control.',
+            label,
+          ),
       ...buttons,
     )
     .then((choice) => {
@@ -130,7 +139,7 @@ export function showConflictGuidance(operation: string): void {
 }
 
 export function setStatus(message: string): void {
-  vscode.window.setStatusBarMessage(`GitGlasses: ${message}`, 5000);
+  vscode.window.setStatusBarMessage(t('GitGlasses: {0}', message), 5000);
 }
 
 export function errorMessage(error: unknown): string {

@@ -49,6 +49,7 @@ import {
 } from './renderer';
 import { GraphStore } from './store';
 import { GraphProvenance } from './provenance';
+import { t } from '../shared/i18n';
 
 declare function acquireVsCodeApi(): {
   postMessage(message: unknown): void;
@@ -59,45 +60,49 @@ declare function acquireVsCodeApi(): {
 const vscode = acquireVsCodeApi();
 const post = (message: WebviewToHostMessage): void => vscode.postMessage(message);
 
-document.body.innerHTML = `
-  <div id="toolbar" role="toolbar" aria-label="Commit graph">
-    <button id="repo-name" class="toolbar-button" title="Select Repository"></button>
+function shellMarkup(): string {
+  return `
+  <div id="toolbar" role="toolbar" aria-label="${t('Commit graph')}">
+    <button id="repo-name" class="toolbar-button" title="${t('Select Repository')}"></button>
     <button id="filter-button" class="toolbar-button" aria-haspopup="true" aria-expanded="false"
-      title="Show only some branches">All Branches ▾</button>
-    <select id="provenance-filter" class="toolbar-select" aria-label="Dim commits by declared AI provenance"
-      title="Dim the commits that do not match, by what each commit declares about AI authorship (git-ai notes, trailers, agent identities). Nothing is inferred from the code. Setting: gitglasses.provenance.enabled"></select>
+      title="${t('Show only some branches')}">${t('All Branches')} ▾</button>
+    <select id="provenance-filter" class="toolbar-select" aria-label="${t('Dim commits by declared AI provenance')}"
+      title="${t('Dim the commits that do not match, by what each commit declares about AI authorship (git-ai notes, trailers, agent identities). Nothing is inferred from the code. Setting: gitglasses.provenance.enabled')}"></select>
     <div id="find-box" role="search">
-      <input id="find-input" type="text" spellcheck="false" aria-label="Find commits"
-        placeholder="Find by message, author, SHA or ref (Ctrl+F)">
+      <input id="find-input" type="text" spellcheck="false" aria-label="${t('Find commits')}"
+        placeholder="${t('Find by message, author, SHA or ref (Ctrl+F)')}">
       <span id="find-count" aria-live="polite"></span>
-      <button id="find-prev" class="toolbar-button" title="Previous Match (Shift+Enter)" aria-label="Previous match">↑</button>
-      <button id="find-next" class="toolbar-button" title="Next Match (Enter)" aria-label="Next match">↓</button>
+      <button id="find-prev" class="toolbar-button" title="${t('Previous Match (Shift+Enter)')}" aria-label="${t('Previous match')}">↑</button>
+      <button id="find-next" class="toolbar-button" title="${t('Next Match (Enter)')}" aria-label="${t('Next match')}">↓</button>
     </div>
-    <button id="head-button" class="toolbar-button" title="Go to the checked-out commit">HEAD</button>
-    <button id="refresh-button" class="toolbar-button" title="Refresh" aria-label="Refresh">⟳</button>
-    <button id="details-button" class="toolbar-button" title="Toggle Details (Enter)" aria-pressed="false">Details</button>
+    <button id="head-button" class="toolbar-button" title="${t('Go to the checked-out commit')}">HEAD</button>
+    <button id="refresh-button" class="toolbar-button" title="${t('Refresh')}" aria-label="${t('Refresh')}">⟳</button>
+    <button id="details-button" class="toolbar-button" title="${t('Toggle Details (Enter)')}" aria-pressed="false">${t('Details')}</button>
   </div>
   <div id="header" aria-hidden="true">
-    <span id="h-graph">Graph</span><span id="h-desc">Description</span><span id="h-author">Author</span><span id="h-sha">Commit</span><span id="h-date">Date</span>
+    <span id="h-graph">${t('Graph')}</span><span id="h-desc">${t('Description')}</span><span id="h-author">${t('Author')}</span><span id="h-sha">${t('Commit')}</span><span id="h-date">${t('Date')}</span>
   </div>
   <div id="list">
     <canvas id="canvas" aria-hidden="true"></canvas>
-    <div id="scroller" tabindex="0" role="listbox" aria-label="Commits" aria-multiselectable="true">
+    <div id="scroller" tabindex="0" role="listbox" aria-label="${t('Commits')}" aria-multiselectable="true">
       <div id="spacer"></div>
       <div id="a11y"></div>
     </div>
-    <div id="loading" role="status">Loading commits…</div>
+    <div id="loading" role="status">${t('Loading commits…')}</div>
     <div id="error" role="alert"></div>
   </div>
-  <div id="splitter" role="separator" aria-orientation="horizontal" aria-label="Resize details"></div>
-  <div id="details" role="region" aria-label="Commit details"></div>
+  <div id="splitter" role="separator" aria-orientation="horizontal" aria-label="${t('Resize details')}"></div>
+  <div id="details" role="region" aria-label="${t('Commit details')}"></div>
   <div id="context-menu" class="menu" role="menu"></div>
-  <div id="filter-popover" role="dialog" aria-label="Branches to show">
-    <input id="filter-search" type="text" placeholder="Filter branches" aria-label="Filter branches" spellcheck="false">
-    <button id="filter-all" class="toolbar-button">Show All Branches</button>
+  <div id="filter-popover" role="dialog" aria-label="${t('Branches to show')}">
+    <input id="filter-search" type="text" placeholder="${t('Filter branches')}" aria-label="${t('Filter branches')}" spellcheck="false">
+    <button id="filter-all" class="toolbar-button">${t('Show All Branches')}</button>
     <div id="filter-list"></div>
   </div>
 `;
+}
+
+document.body.innerHTML = shellMarkup();
 
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const canvas = byId<HTMLCanvasElement>('canvas');
@@ -239,9 +244,14 @@ function paintHeader(): void {
     span.style.width = `${Math.max(0, width)}px`;
   };
   place(header.graph, LANE_PADDING / 2, layout.graphW - LANE_PADDING / 2);
-  header.graph.textContent = layout.cap.overflow ? `Graph (+${layout.cap.hidden})` : 'Graph';
+  header.graph.textContent = layout.cap.overflow
+    ? t('Graph (+{0})', layout.cap.hidden)
+    : t('Graph');
   header.graph.title = layout.cap.overflow
-    ? `${layout.cap.hidden} lanes are folded into the last column (setting: gitglasses.graph.maxLanes)`
+    ? t(
+        '{0} lanes are folded into the last column (setting: gitglasses.graph.maxLanes)',
+        layout.cap.hidden,
+      )
     : '';
   place(header.desc, layout.descriptionX, layout.descriptionW);
   place(header.author, layout.authorX, layout.authorW);
@@ -251,13 +261,13 @@ function paintHeader(): void {
 
 /** What a screen reader announces for a row. */
 function rowLabel(row: GraphRow): string {
-  if (row.kind === 'wip') return 'Uncommitted changes';
+  if (row.kind === 'wip') return t('Uncommitted changes');
   const refs = row.refs.map((ref) => ref.name).join(', ');
   const parts = [row.summary, row.author.name, rowDate(row), shortSha(row.sha)];
   if (refs) parts.push(refs);
   const declared = provenance.describe(row);
   if (declared) parts.push(declared);
-  if (row.kind === 'stash') parts.unshift('Stash');
+  if (row.kind === 'stash') parts.unshift(t('Stash'));
   return parts.join(', ');
 }
 
@@ -482,7 +492,7 @@ function updateDetails(immediate = false): void {
   const target = details.explicit ?? selectionTarget();
   if (!target) {
     details.key = '';
-    renderDetailsView({ kind: 'error', message: 'Select a commit to see its details.' });
+    renderDetailsView({ kind: 'error', message: t('Select a commit to see its details.') });
     return;
   }
   const key = targetKey(target);
@@ -648,7 +658,7 @@ function gotoMatch(backwards: boolean): void {
       return;
     }
     find.pending = { sha: target.sha, pagesLeft: REVEAL_MAX_PAGES };
-    findCount.textContent = 'Loading…';
+    findCount.textContent = t('Loading…');
     maybeLoadMore(true, target.row + 1 + FIND_CONTEXT_ROWS);
     return;
   }
@@ -717,8 +727,8 @@ function renderFilterList(): void {
   const focusedRef = (document.activeElement as HTMLElement | null)?.dataset?.ref;
   filterList.replaceChildren();
   const groups: [string, BranchOption[]][] = [
-    ['Local', view.branches.filter((b) => b.kind === 'branch')],
-    ['Remote', view.branches.filter((b) => b.kind === 'remote')],
+    [t('Local'), view.branches.filter((b) => b.kind === 'branch')],
+    [t('Remote'), view.branches.filter((b) => b.kind === 'remote')],
   ];
   for (const [title, options] of groups) {
     const shown = options.filter((option) => !query || option.name.toLowerCase().includes(query));
@@ -740,7 +750,7 @@ function renderFilterList(): void {
         setFilter([...next]);
       });
       const text = document.createElement('span');
-      text.textContent = option.current ? `${option.name} (current)` : option.name;
+      text.textContent = option.current ? t('{0} (current)', option.name) : option.name;
       label.append(box, text);
       label.title = option.ref;
       filterList.append(label);
@@ -1185,7 +1195,9 @@ function onRows(message: Extract<HostToWebviewMessage, { type: 'rows' }>): void 
   showLoading(false);
   if (store.rows.length === 0) {
     showError(
-      view.filter ? 'No commits on the selected branches.' : 'This repository has no commits yet.',
+      view.filter
+        ? t('No commits on the selected branches.')
+        : t('This repository has no commits yet.'),
     );
   }
   recomputeMatches();
@@ -1252,7 +1264,7 @@ window.addEventListener('message', (event: MessageEvent<HostToWebviewMessage>) =
       find.results = message.failed ? undefined : message.matches;
       find.truncated = message.truncated;
       recomputeMatches();
-      if (message.failed) findCount.textContent = 'Search failed';
+      if (message.failed) findCount.textContent = t('Search failed');
       render();
       break;
     case 'wipChanged':

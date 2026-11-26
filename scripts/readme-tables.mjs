@@ -13,8 +13,9 @@ import { renderReadmeTables } from './lib/readme-tables.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readmePath = path.join(root, 'extension', 'README.md');
 const manifest = JSON.parse(readFileSync(path.join(root, 'extension', 'package.json'), 'utf8'));
+const nls = JSON.parse(readFileSync(path.join(root, 'extension', 'package.nls.json'), 'utf8'));
 const readme = readFileSync(readmePath, 'utf8');
-const updated = renderReadmeTables(readme, manifest);
+const updated = renderReadmeTables(readme, manifest, nls);
 
 if (process.argv.includes('--check')) {
   if (updated !== readme) {

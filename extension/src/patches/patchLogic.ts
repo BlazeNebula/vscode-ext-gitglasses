@@ -5,10 +5,10 @@
 
 import type { PatchEnvelope, PatchFileChange } from '@gitglasses/protocol';
 import { shortSha } from '@gitglasses/protocol/sha';
+import { t } from '../system/l10n';
 
 export type EnvelopeParseResult =
-  | { ok: true; envelope: PatchEnvelope }
-  | { ok: false; error: string };
+  { ok: true; envelope: PatchEnvelope } | { ok: false; error: string };
 
 /** Parse and validate a .ggpatch envelope, returning friendly errors. */
 export function parseEnvelope(text: string): EnvelopeParseResult {
@@ -16,26 +16,29 @@ export function parseEnvelope(text: string): EnvelopeParseResult {
   try {
     json = JSON.parse(text);
   } catch {
-    return { ok: false, error: 'the content is not valid JSON (expected a .ggpatch envelope)' };
+    return { ok: false, error: t('the content is not valid JSON (expected a .ggpatch envelope)') };
   }
   if (typeof json !== 'object' || json === null || Array.isArray(json)) {
-    return { ok: false, error: 'the JSON is not a patch envelope object' };
+    return { ok: false, error: t('the JSON is not a patch envelope object') };
   }
   const obj = json as Record<string, unknown>;
   if (obj.format !== 'gitglasses-patch') {
-    return { ok: false, error: 'not a GitGlasses patch — missing "format": "gitglasses-patch"' };
+    return { ok: false, error: t('not a GitGlasses patch — missing "format": "gitglasses-patch"') };
   }
   if (obj.version !== 1) {
     return {
       ok: false,
-      error: `unsupported patch version ${JSON.stringify(obj.version)} — this build understands version 1`,
+      error: t(
+        'unsupported patch version {0} — this build understands version 1',
+        JSON.stringify(obj.version),
+      ),
     };
   }
   if (typeof obj.baseSha !== 'string' || !/^[0-9a-f]{40}$/i.test(obj.baseSha)) {
-    return { ok: false, error: 'the envelope has no valid 40-character base SHA' };
+    return { ok: false, error: t('the envelope has no valid 40-character base SHA') };
   }
   if (typeof obj.patch !== 'string' || obj.patch.trim() === '') {
-    return { ok: false, error: 'the envelope contains no patch content' };
+    return { ok: false, error: t('the envelope contains no patch content') };
   }
   return {
     ok: true,
@@ -59,9 +62,7 @@ export function envelopeToJson(envelope: PatchEnvelope): string {
 }
 
 export type SnippetUrlClass =
-  | { kind: 'gist'; host: string }
-  | { kind: 'gitlab-snippet'; host: string }
-  | { kind: 'raw' };
+  { kind: 'gist'; host: string } | { kind: 'gitlab-snippet'; host: string } | { kind: 'raw' };
 
 /**
  * Classify a patch URL: a known snippet host (fetched via the provider API
@@ -95,6 +96,9 @@ export const CONFIRM_MAX_LISTED_FILES = 20;
  * Directories whose files configure a tool that runs code, matched at any
  * depth: an editor or dev container opened on a subfolder of the repository
  * reads that subfolder's.
+ *
+ * The reasons stay in English here; sensitivePathReason wraps them in t() at
+ * use, because a module-level constant would freeze the language at import.
  */
 const TOOLING_DIRECTORIES: ReadonlyMap<string, string> = new Map([
   ['.vscode', 'editor settings and tasks'],
@@ -178,28 +182,28 @@ export function sensitivePathReason(path: string, executable = false): string | 
   const name = segments[segments.length - 1].toLowerCase();
   for (const directory of segments.slice(0, -1)) {
     const reason = TOOLING_DIRECTORIES.get(directory.toLowerCase());
-    if (reason) return reason;
+    if (reason) return t(reason);
   }
   const byName = TOOLING_FILES.get(name);
-  if (byName) return byName;
-  if (/\.(cmake|bzl|gemspec)$/.test(name)) return 'build script';
-  if (name.endsWith('.dockerfile')) return 'container definition';
-  if (executable) return 'made executable';
-  if (/\.(sh|bash|zsh|ps1|psm1|bat|cmd)$/.test(name)) return 'script';
-  if (segments.length > 1 && segments[0].startsWith('.')) return 'tool configuration';
+  if (byName) return t(byName);
+  if (/\.(cmake|bzl|gemspec)$/.test(name)) return t('build script');
+  if (name.endsWith('.dockerfile')) return t('container definition');
+  if (executable) return t('made executable');
+  if (/\.(sh|bash|zsh|ps1|psm1|bat|cmd)$/.test(name)) return t('script');
+  if (segments.length > 1 && segments[0].startsWith('.')) return t('tool configuration');
   if (segments.length === 1 && name.startsWith('.') && name !== '.gitignore') {
-    return 'configuration file';
+    return t('configuration file');
   }
   return undefined;
 }
 
 function fileLine(file: PatchFileChange): string {
   const notes: string[] = [];
-  if (file.status === 'A') notes.push('new');
-  if (file.status === 'D') notes.push('deleted');
-  if (file.status === 'R' && file.origPath) notes.push(`renamed from ${file.origPath}`);
-  if (file.status === 'C' && file.origPath) notes.push(`copied from ${file.origPath}`);
-  if (file.binary) notes.push('binary');
+  if (file.status === 'A') notes.push(t('new'));
+  if (file.status === 'D') notes.push(t('deleted'));
+  if (file.status === 'R' && file.origPath) notes.push(t('renamed from {0}', file.origPath));
+  if (file.status === 'C' && file.origPath) notes.push(t('copied from {0}', file.origPath));
+  if (file.binary) notes.push(t('binary'));
   const counts = file.binary ? '' : `  +${file.additions} −${file.deletions}`;
   const reason = sensitivePathReason(file.path, file.executable === true);
   const prefix = reason ? '⚠ ' : '• ';
@@ -215,11 +219,16 @@ export function sensitiveFileCount(files: readonly PatchFileChange[]): number {
 /** Message line of the apply-patch confirmation modal. */
 export function confirmMessage(files: readonly PatchFileChange[]): string {
   const flagged = sensitiveFileCount(files);
-  if (flagged === 0) return 'Apply this patch to the repository?';
-  return (
-    `Apply this patch to the repository? It changes ${flagged} ` +
-    `${flagged === 1 ? 'file' : 'files'} that can run code or change tooling (marked ⚠).`
-  );
+  if (flagged === 0) return t('Apply this patch to the repository?');
+  return flagged === 1
+    ? t(
+        'Apply this patch to the repository? It changes {0} file that can run code or change tooling (marked ⚠).',
+        flagged,
+      )
+    : t(
+        'Apply this patch to the repository? It changes {0} files that can run code or change tooling (marked ⚠).',
+        flagged,
+      );
 }
 
 /**
@@ -230,14 +239,17 @@ export function confirmMessage(files: readonly PatchFileChange[]): string {
 export function confirmDetail(envelope: PatchEnvelope, files: readonly PatchFileChange[]): string {
   const additions = files.reduce((sum, file) => sum + file.additions, 0);
   const deletions = files.reduce((sum, file) => sum + file.deletions, 0);
+  const base = shortSha(envelope.baseSha);
   const lines = [
-    envelope.summary === '' ? '(no summary)' : envelope.summary,
-    `Base: ${shortSha(envelope.baseSha)}${envelope.branch ? ` (branch ${envelope.branch})` : ''}`,
+    envelope.summary === '' ? t('(no summary)') : envelope.summary,
+    envelope.branch ? t('Base: {0} (branch {1})', base, envelope.branch) : t('Base: {0}', base),
   ];
-  if (envelope.createdAtIso !== '') lines.push(`Created: ${envelope.createdAtIso}`);
+  if (envelope.createdAtIso !== '') lines.push(t('Created: {0}', envelope.createdAtIso));
   lines.push(
     '',
-    `${files.length} file${files.length === 1 ? '' : 's'} changed, +${additions} −${deletions}`,
+    files.length === 1
+      ? t('{0} file changed, +{1} −{2}', files.length, additions, deletions)
+      : t('{0} files changed, +{1} −{2}', files.length, additions, deletions),
   );
   // Flagged files first, so the cap hides an ordinary file before any
   // flagged one; the line counting hidden files says how many are flagged.
@@ -250,9 +262,12 @@ export function confirmDetail(envelope: PatchEnvelope, files: readonly PatchFile
   const hidden = ordered.slice(CONFIRM_MAX_LISTED_FILES);
   if (hidden.length > 0) {
     const flagged = sensitiveFileCount(hidden);
+    const more =
+      hidden.length === 1
+        ? t('…and {0} more file', hidden.length)
+        : t('…and {0} more files', hidden.length);
     lines.push(
-      `…and ${hidden.length} more ${hidden.length === 1 ? 'file' : 'files'}` +
-        (flagged > 0 ? `, ${flagged} of them able to run code or change tooling` : ''),
+      flagged > 0 ? t('{0}, {1} of them able to run code or change tooling', more, flagged) : more,
     );
   }
   return lines.join('\n');

@@ -15,6 +15,7 @@ import {
   HISTORY_VIEWS,
 } from './core';
 import { errorMessage } from './commands/ui';
+import { t, useVscodeL10n } from './system/l10n';
 import { HeadChangeTracker } from './engine/capabilityGate';
 import { DocumentSync } from './engine/documentSync';
 import { createTrustGrantHandler } from './engine/workspaceTrust';
@@ -38,9 +39,7 @@ import { createEngineHealth } from './engine/engineHealth';
 import { configureSync, registerSyncCommands } from './sync/syncCommands';
 
 function resolveEngineBinary(context: vscode.ExtensionContext): string | undefined {
-  const configured = vscode.workspace
-    .getConfiguration('gitglasses')
-    .get<string>('engine.path');
+  const configured = vscode.workspace.getConfiguration('gitglasses').get<string>('engine.path');
   const exe = process.platform === 'win32' ? 'gitglasses-engine.exe' : 'gitglasses-engine';
   const bundled = context.asAbsolutePath(path.join('bin', exe));
   // Development fallbacks after the bundled binary: repo-local build outputs.
@@ -55,6 +54,7 @@ function resolveEngineBinary(context: vscode.ExtensionContext): string | undefin
 }
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
+  useVscodeL10n(vscode.l10n);
   const output = vscode.window.createOutputChannel('GitGlasses');
   context.subscriptions.push(output);
   // GITGLASSES_LOG_TO_CONSOLE=1 copies the channel, engine stderr included, to
@@ -69,7 +69,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   if (!enginePath) {
     log('gitglasses-engine binary not found; GitGlasses is disabled');
     void vscode.window.showWarningMessage(
-      'GitGlasses: engine binary not found. Set "gitglasses.engine.path" or reinstall.',
+      t('GitGlasses: engine binary not found. Set "gitglasses.engine.path" or reinstall.'),
     );
     return;
   }
@@ -161,13 +161,14 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       ) {
         return;
       }
+      const reloadWindow = t('Reload Window');
       void vscode.window
         .showInformationMessage(
-          'GitGlasses: reload the window to apply the engine setting.',
-          'Reload Window',
+          t('GitGlasses: reload the window to apply the engine setting.'),
+          reloadWindow,
         )
         .then((choice) => {
-          if (choice === 'Reload Window') {
+          if (choice === reloadWindow) {
             void vscode.commands.executeCommand('workbench.action.reloadWindow');
           }
         });
@@ -209,25 +210,26 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const stageSelectedHunks = async (action: 'stage' | 'unstage'): Promise<void> => {
     const editor = activeEditor();
     if (!editor) {
-      void vscode.window.showInformationMessage('GitGlasses: open a file first.');
+      void vscode.window.showInformationMessage(t('GitGlasses: open a file first.'));
       return;
     }
     const located = await repos.locateOrDiscover(editor.document.uri);
     if (!located) {
       void vscode.window.showInformationMessage(
-        'GitGlasses: this file is not inside a repository.',
+        t('GitGlasses: this file is not inside a repository.'),
       );
       return;
     }
     // Hunk positions are computed against the file on disk, so the buffer has
     // to be saved before the selection can be matched against them.
     if (editor.document.isDirty) {
+      const saveAndContinue = t('Save and Continue');
       const choice = await vscode.window.showWarningMessage(
-        'GitGlasses: this file has unsaved changes. Hunks are read from the file on disk.',
-        'Save and Continue',
-        'Cancel',
+        t('GitGlasses: this file has unsaved changes. Hunks are read from the file on disk.'),
+        saveAndContinue,
+        t('Cancel'),
       );
-      if (choice !== 'Save and Continue') return;
+      if (choice !== saveAndContinue) return;
       if (!(await editor.document.save())) return;
     }
     try {
@@ -238,7 +240,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       });
       if (hunks.length === 0) {
         void vscode.window.showInformationMessage(
-          `GitGlasses: nothing to ${action} in this file.`,
+          action === 'stage'
+            ? t('GitGlasses: nothing to stage in this file.')
+            : t('GitGlasses: nothing to unstage in this file.'),
         );
         return;
       }
@@ -260,8 +264,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         const chosen = await vscode.window.showQuickPick(items, {
           placeHolder:
             action === 'stage'
-              ? 'Which unstaged hunk should be staged?'
-              : 'Which staged hunk should be unstaged?',
+              ? t('Which unstaged hunk should be staged?')
+              : t('Which staged hunk should be unstaged?'),
           canPickMany: true,
         });
         if (!chosen || chosen.length === 0) return;
@@ -277,7 +281,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
       if (picked.length === 0) {
         void vscode.window.showInformationMessage(
-          `GitGlasses: no ${action === 'stage' ? 'unstaged' : 'staged'} changes in the selection.`,
+          action === 'stage'
+            ? t('GitGlasses: no unstaged changes in the selection.')
+            : t('GitGlasses: no staged changes in the selection.'),
         );
         return;
       }
@@ -296,12 +302,14 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     } catch (error) {
       if (!isWholeFileOnly(error)) {
         void vscode.window.showWarningMessage(
-          `GitGlasses: could not ${action} hunks — ${errorMessage(error)}`,
+          action === 'stage'
+            ? t('GitGlasses: could not stage hunks — {0}', errorMessage(error))
+            : t('GitGlasses: could not unstage hunks — {0}', errorMessage(error)),
         );
         return;
       }
       // Submodules and Git LFS files only move as a whole.
-      const wholeFile = action === 'stage' ? 'Stage Whole File' : 'Unstage Whole File';
+      const wholeFile = action === 'stage' ? t('Stage Whole File') : t('Unstage Whole File');
       const choice = await vscode.window.showWarningMessage(
         `GitGlasses: ${errorMessage(error)}`,
         wholeFile,
@@ -318,7 +326,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         core.refreshViews();
       } catch (fileError) {
         void vscode.window.showWarningMessage(
-          `GitGlasses: could not ${action} the file — ${errorMessage(fileError)}`,
+          action === 'stage'
+            ? t('GitGlasses: could not stage the file — {0}', errorMessage(fileError))
+            : t('GitGlasses: could not unstage the file — {0}', errorMessage(fileError)),
         );
       }
     }
@@ -337,7 +347,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       const located = editor && (await repos.locateOrDiscover(editor.document.uri));
       if (!located) {
         void vscode.window.showInformationMessage(
-          'GitGlasses: open a file inside a repository first.',
+          t('GitGlasses: open a file inside a repository first.'),
         );
         return;
       }
@@ -346,20 +356,20 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     const hosting = await integrations.getHostingFor(root);
     if (!hosting) {
       void vscode.window.showInformationMessage(
-        'GitGlasses: no recognised remote for this repository.',
+        t('GitGlasses: no recognised remote for this repository.'),
       );
       return;
     }
     const url = buildRemoteUrl(hosting.providerId, hosting.repo, target);
     if (!url) {
       void vscode.window.showInformationMessage(
-        `GitGlasses: opening on ${hosting.host} is not supported yet.`,
+        t('GitGlasses: opening on {0} is not supported yet.', hosting.host),
       );
       return;
     }
     if (action === 'copy') {
       await vscode.env.clipboard.writeText(url);
-      void vscode.window.showInformationMessage('GitGlasses: remote URL copied.');
+      void vscode.window.showInformationMessage(t('GitGlasses: remote URL copied.'));
       return;
     }
     await vscode.env.openExternal(vscode.Uri.parse(url));
@@ -371,13 +381,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const openOnRemote = async (action: 'open' | 'copy'): Promise<void> => {
     const editor = activeEditor();
     if (!editor) {
-      void vscode.window.showInformationMessage('GitGlasses: open a file first.');
+      void vscode.window.showInformationMessage(t('GitGlasses: open a file first.'));
       return;
     }
     const located = await repos.locateOrDiscover(editor.document.uri);
     if (!located) {
       void vscode.window.showInformationMessage(
-        'GitGlasses: this file is not inside a repository.',
+        t('GitGlasses: this file is not inside a repository.'),
       );
       return;
     }
@@ -426,7 +436,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const updateWatchFallback = (): void => {
     const needsPolling = engine.capabilities()?.watch === false;
     if (needsPolling && pollTimer === undefined) {
-      pollTimer = setInterval(() => void pollActiveRepoHead().catch(() => undefined), POLL_INTERVAL_MS);
+      pollTimer = setInterval(
+        () => void pollActiveRepoHead().catch(() => undefined),
+        POLL_INTERVAL_MS,
+      );
     } else if (!needsPolling && pollTimer !== undefined) {
       clearInterval(pollTimer);
       pollTimer = undefined;
@@ -435,7 +448,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   };
   context.subscriptions.push(
     engine.onDidChangeCapabilities(() => updateWatchFallback()),
-    { dispose: () => { if (pollTimer !== undefined) clearInterval(pollTimer); } },
+    {
+      dispose: () => {
+        if (pollTimer !== undefined) clearInterval(pollTimer);
+      },
+    },
   );
 
   // Engine-pushed repo state changes. A HEAD move invalidates both the
@@ -502,7 +519,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     core.fileAnnotations.refresh();
   } catch (error) {
     log(`engine failed to start: ${String(error)}`);
-    void vscode.window.showErrorMessage('GitGlasses: engine failed to start; see output.');
+    void vscode.window.showErrorMessage(t('GitGlasses: engine failed to start; see output.'));
   }
 }
 

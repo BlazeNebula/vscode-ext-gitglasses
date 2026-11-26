@@ -11,6 +11,7 @@ import {
   type HostingProvider,
   type RepoDescriptor,
 } from '@gitglasses/integrations';
+import { t } from '../system/l10n';
 import { AuthManager, type AuthInfo } from './auth';
 import { applyAutolinks, jiraPattern, repoIssuePatterns, userPatterns } from './autolinks';
 import { findBranchPullRequest, type FoundPullRequest } from './branchPullRequest';
@@ -222,11 +223,11 @@ export class IntegrationService implements vscode.Disposable {
     if (problems.length === 0) return;
     void vscode.window
       .showWarningMessage(
-        `GitGlasses: ignoring integration settings — ${problems.join('; ')}`,
-        'Open Settings',
+        t('GitGlasses: ignoring integration settings — {0}', problems.join('; ')),
+        t('Open Settings'),
       )
       .then((choice) => {
-        if (choice === 'Open Settings') {
+        if (choice === t('Open Settings')) {
           void vscode.commands.executeCommand(
             'workbench.action.openSettings',
             'gitglasses.integrations',
@@ -380,18 +381,18 @@ export class IntegrationService implements vscode.Disposable {
       })),
       ...issues.map((issue) => ({
         label: `$(issues) ${describeIssueSetting(issue)}`,
-        description: 'issue tracker',
+        description: t('issue tracker'),
         entry: { itemKind: 'issues' as const, issue },
       })),
     ];
     if (items.length === 0) {
       void vscode.window.showInformationMessage(
-        'GitGlasses: no configured integrations to remove.',
+        t('GitGlasses: no configured integrations to remove.'),
       );
       return;
     }
     const picked = await vscode.window.showQuickPick(items, {
-      placeHolder: 'Remove which integration?',
+      placeHolder: t('Remove which integration?'),
     });
     if (!picked) return;
 
@@ -415,7 +416,7 @@ export class IntegrationService implements vscode.Disposable {
         );
     }
     this.reloadConfiguration();
-    void vscode.window.showInformationMessage('GitGlasses: integration removed.');
+    void vscode.window.showInformationMessage(t('GitGlasses: integration removed.'));
   }
 
   /**
@@ -449,7 +450,7 @@ export class IntegrationService implements vscode.Disposable {
     const items: ConnectItem[] = [];
     const offered = new Set<string>();
     const connectedLabel = async (providerId: string, host: string): Promise<string> =>
-      (await this.auth.isConnected(providerId, host)) ? 'connected' : '';
+      (await this.auth.isConnected(providerId, host)) ? t('connected') : '';
 
     const detected = await this.detectWorkspaceHosts();
     const detectedItems: ConnectItem[] = [];
@@ -464,7 +465,10 @@ export class IntegrationService implements vscode.Disposable {
       });
     }
     if (detectedItems.length > 0) {
-      items.push({ label: 'In this workspace', kind: vscode.QuickPickItemKind.Separator });
+      items.push({
+        label: t('In this workspace'),
+        kind: vscode.QuickPickItemKind.Separator,
+      });
       items.push(...detectedItems);
     }
 
@@ -495,47 +499,47 @@ export class IntegrationService implements vscode.Disposable {
       });
     }
     if (configured.length > 0) {
-      items.push({ label: 'Set up', kind: vscode.QuickPickItemKind.Separator });
+      items.push({ label: t('Set up'), kind: vscode.QuickPickItemKind.Separator });
       items.push(...configured);
     }
 
-    items.push({ label: 'Add', kind: vscode.QuickPickItemKind.Separator });
+    items.push({ label: t('Add'), kind: vscode.QuickPickItemKind.Separator });
     for (const choice of HOSTING_PROVIDER_CHOICES) {
       if (choice.needsHost) continue;
       if (!choice.needsOrganization && offered.has(`${choice.id}:${choice.defaultHost}`)) continue;
       items.push({
         label: `$(repo) ${choice.label}${choice.needsOrganization ? '…' : ''}`,
-        description: choice.detail ?? choice.defaultHost,
+        description: choice.detail ? t(choice.detail) : choice.defaultHost,
         choose: () => this.chooseHosting(choice),
       });
     }
     items.push({
-      label: '$(server) Self-hosted server…',
+      label: t('$(server) Self-hosted server…'),
       description: 'GitHub Enterprise Server, GitLab self-managed, Bitbucket Data Center',
       choose: () => this.chooseSelfHosted(),
     });
     items.push({
       label: '$(issues) Jira Cloud…',
-      description: 'issue tracker',
+      description: t('issue tracker'),
       choose: () => this.chooseIssueTracker('jira'),
     });
     if (!offered.has('issues:linear:')) {
       items.push({
         label: '$(issues) Linear',
-        description: 'issue tracker',
+        description: t('issue tracker'),
         choose: () => this.chooseIssueTracker('linear'),
       });
     }
     if (!offered.has('issues:github:github.com')) {
       items.push({
         label: '$(issues) GitHub Issues',
-        description: 'issue tracker',
+        description: t('issue tracker'),
         choose: () => this.chooseIssueTracker('github'),
       });
     }
 
     const picked = await vscode.window.showQuickPick(items, {
-      placeHolder: 'Connect which integration?',
+      placeHolder: t('Connect which integration?'),
       matchOnDescription: true,
     });
     const target = picked?.choose ? await picked.choose() : undefined;
@@ -546,7 +550,7 @@ export class IntegrationService implements vscode.Disposable {
 
   /** A pick-list item for a host found among the remotes. */
   private detectedItem(found: DetectedHost): { key: string; item: ConnectItem } | undefined {
-    const remote = `from remote "${found.remote}"`;
+    const remote = t('from remote "{0}"', found.remote);
     if (found.providerId === 'azuredevops') {
       if (!found.organization) return undefined;
       // One organization is configured per host, so this one replaces any
@@ -576,7 +580,9 @@ export class IntegrationService implements vscode.Disposable {
       // A self-hosted server: the name only hints at what it runs, so the
       // user confirms the product, with the hinted one first.
       const hint =
-        providerId === undefined ? 'self-hosted' : `${providerLabel(providerId, found.domain)}?`;
+        providerId === undefined
+          ? t('self-hosted')
+          : t('{0}?', providerLabel(providerId, found.domain));
       return {
         key: `?:${found.domain}`,
         item: {
@@ -603,13 +609,13 @@ export class IntegrationService implements vscode.Disposable {
       return { kind: 'hosting', providerId: choice.id, host };
     }
     const entered = await vscode.window.showInputBox({
-      prompt: 'Azure DevOps organization',
-      placeHolder: 'contoso (from https://dev.azure.com/contoso)',
+      prompt: t('Azure DevOps organization'),
+      placeHolder: t('contoso (from https://dev.azure.com/contoso)'),
       ignoreFocusOut: true,
       validateInput: (value) =>
         value.trim() === '' || normalizeAzureOrganization(value)
           ? undefined
-          : 'Enter the organization name, e.g. contoso',
+          : t('Enter the organization name, e.g. contoso'),
     });
     const organization = entered === undefined ? undefined : normalizeAzureOrganization(entered);
     if (!organization) return undefined;
@@ -634,19 +640,21 @@ export class IntegrationService implements vscode.Disposable {
     );
     const kind = await vscode.window.showQuickPick(
       kinds.map((choice) => ({ label: choice.label, choice })),
-      { placeHolder: knownHost ? `What does ${knownHost} run?` : 'Which server?' },
+      {
+        placeHolder: knownHost ? t('What does {0} run?', knownHost) : t('Which server?'),
+      },
     );
     if (!kind) return undefined;
     let host = knownHost;
     if (host === undefined) {
       const entered = await vscode.window.showInputBox({
-        prompt: `Hostname of your ${kind.choice.label}`,
+        prompt: t('Hostname of your {0}', kind.choice.label),
         placeHolder: 'git.example.com',
         ignoreFocusOut: true,
         validateInput: (value) =>
           value.trim() === '' || isValidDomain(value)
             ? undefined
-            : 'Enter a hostname such as git.example.com',
+            : t('Enter a hostname such as git.example.com'),
       });
       if (entered === undefined || !isValidDomain(entered)) return undefined;
       host = normalizeDomain(entered);
@@ -667,13 +675,13 @@ export class IntegrationService implements vscode.Disposable {
       return { kind: 'issues', providerId, host: '', setting: { provider: 'linear' } };
     }
     const entered = await vscode.window.showInputBox({
-      prompt: 'Jira Cloud site',
+      prompt: t('Jira Cloud site'),
       placeHolder: 'yoursite.atlassian.net',
       ignoreFocusOut: true,
       validateInput: (value) =>
         value.trim() === '' || normalizeJiraSite(value)
           ? undefined
-          : 'Enter your Jira Cloud site, e.g. yoursite.atlassian.net',
+          : t('Enter your Jira Cloud site, e.g. yoursite.atlassian.net'),
     });
     const site = entered === undefined ? undefined : normalizeJiraSite(entered);
     if (!site) return undefined;
@@ -726,7 +734,7 @@ export class IntegrationService implements vscode.Disposable {
         : undefined;
     if (!hosting && !issues) {
       void vscode.window.showWarningMessage(
-        `GitGlasses: ${name} could not be set up; check gitglasses.integrations in settings.`,
+        t('GitGlasses: {0} could not be set up; check gitglasses.integrations in settings.', name),
       );
       return;
     }
@@ -746,23 +754,24 @@ export class IntegrationService implements vscode.Disposable {
     } catch (error) {
       if (error instanceof AuthError) {
         await this.auth.signOut(target.providerId, target.host);
+        const retryLabel = t('Try Again');
         const retry = await vscode.window.showErrorMessage(
-          `GitGlasses: authentication with ${name} failed — the token was rejected.`,
-          'Try Again',
+          t('GitGlasses: authentication with {0} failed — the token was rejected.', name),
+          retryLabel,
         );
-        if (retry === 'Try Again') await this.authenticate(target);
+        if (retry === retryLabel) await this.authenticate(target);
         return;
       }
       if (error instanceof CredentialScopeError) {
-        void vscode.window.showErrorMessage(`GitGlasses: ${errorText(error)}`);
+        void vscode.window.showErrorMessage(t('GitGlasses: {0}', errorText(error)));
         return;
       }
       void vscode.window.showWarningMessage(
-        `GitGlasses: connected, but validation failed: ${errorText(error)}`,
+        t('GitGlasses: connected, but validation failed: {0}', errorText(error)),
       );
     }
     this.emitter.fire();
-    void vscode.window.showInformationMessage(`GitGlasses: connected to ${name}.`);
+    void vscode.window.showInformationMessage(t('GitGlasses: connected to {0}.', name));
   }
 
   async disconnectIntegration(): Promise<void> {
@@ -788,11 +797,11 @@ export class IntegrationService implements vscode.Disposable {
       }
     }
     if (candidates.length === 0) {
-      void vscode.window.showInformationMessage('GitGlasses: no connected integrations.');
+      void vscode.window.showInformationMessage(t('GitGlasses: no connected integrations.'));
       return;
     }
     const picked = await vscode.window.showQuickPick(candidates, {
-      placeHolder: 'Disconnect which integration?',
+      placeHolder: t('Disconnect which integration?'),
     });
     if (!picked) return;
     await this.auth.signOut(picked.providerId, picked.host);

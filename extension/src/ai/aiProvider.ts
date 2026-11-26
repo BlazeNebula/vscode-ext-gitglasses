@@ -1,6 +1,8 @@
 // Provider abstraction for the BYO-key AI layer. This module is pure (no
 // vscode import) so provider plumbing stays unit-testable.
 
+import { t } from '../system/l10n';
+
 export interface CancellationLike {
   readonly isCancellationRequested: boolean;
   onCancellationRequested(listener: () => void): { dispose(): void };
@@ -92,10 +94,9 @@ export function requiresConsent(provider: string, options: { ollamaHost?: string
 
 /** The first-use confirmation, naming what leaves the machine and where to. */
 export function consentMessage(label: string): string {
-  return (
-    `GitGlasses AI sends what you ask about to ${label}: the diff, commit messages, ` +
-    'file paths, and author names and email addresses. It leaves your machine and is ' +
-    "handled under that provider's terms. Send it?"
+  return t(
+    "GitGlasses AI sends what you ask about to {0}: the diff, commit messages, file paths, and author names and email addresses. It leaves your machine and is handled under that provider's terms. Send it?",
+    label,
   );
 }
 
@@ -131,29 +132,31 @@ export function providerChoices(status: ProviderStatus): ProviderChoice[] {
     const more = status.vscodeLmModels.length > 3 ? ', …' : '';
     ready.push({
       id: 'vscode-lm',
-      label: AI_PROVIDER_LABELS['vscode-lm'],
+      label: t(AI_PROVIDER_LABELS['vscode-lm']),
       description: `${names}${more}`,
-      detail: 'Uses a model another extension provides to the editor, such as GitHub Copilot.',
+      detail: t('Uses a model another extension provides to the editor, such as GitHub Copilot.'),
     });
   }
   const ollama: ProviderChoice = {
     id: 'ollama',
-    label: AI_PROVIDER_LABELS.ollama,
+    label: t(AI_PROVIDER_LABELS.ollama),
     description: status.ollama.reachable
-      ? `running · ${status.ollama.models.length} model${status.ollama.models.length === 1 ? '' : 's'}`
-      : `not running at ${status.ollama.host}`,
+      ? status.ollama.models.length === 1
+        ? t('running · {0} model', status.ollama.models.length)
+        : t('running · {0} models', status.ollama.models.length)
+      : t('not running at {0}', status.ollama.host),
     detail: isLoopbackHost(status.ollama.host)
-      ? 'Runs on this machine: nothing is sent over the network. Free; install from ollama.com.'
-      : `Runs on ${status.ollama.host}.`,
+      ? t('Runs on this machine: nothing is sent over the network. Free; install from ollama.com.')
+      : t('Runs on {0}.', status.ollama.host),
   };
   (status.ollama.reachable ? ready : rest).push(ollama);
   for (const id of KEYED_PROVIDER_IDS) {
     const hasKey = status.keys[id] === true;
     const choice: ProviderChoice = {
       id,
-      label: AI_PROVIDER_LABELS[id],
-      description: hasKey ? 'API key saved' : 'bring your own API key',
-      detail: 'Sends the code you ask about to this provider, after asking once per workspace.',
+      label: t(AI_PROVIDER_LABELS[id]),
+      description: hasKey ? t('API key saved') : t('bring your own API key'),
+      detail: t('Sends the code you ask about to this provider, after asking once per workspace.'),
     };
     (hasKey ? ready : rest).push(choice);
   }

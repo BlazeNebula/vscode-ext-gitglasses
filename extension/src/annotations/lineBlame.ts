@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { UNCOMMITTED_SHA } from '@gitglasses/protocol';
+import { t } from '../system/l10n';
 import { lineBlameText } from './blameFormat';
 import {
   BUILTIN_GIT_ENABLED,
@@ -74,7 +75,7 @@ export class LineBlameController implements vscode.Disposable {
     private readonly blame: DocumentBlameService,
     private readonly renderer: BlameHoverRenderer,
   ) {
-    this.statusBar.name = 'GitGlasses Blame';
+    this.statusBar.name = t('GitGlasses Blame');
     this.configured = blame.settings.currentLineEnabled;
     this.disposables.push(
       vscode.window.onDidChangeTextEditorSelection((e) => this.schedule(e.textEditor)),
@@ -197,11 +198,11 @@ export class LineBlameController implements vscode.Disposable {
 
     const range = document.lineAt(line).range;
     if (result.kind === 'tooLarge') {
-      this.paint(editor, range, PAUSED_INLINE, surfaces);
-      this.statusBar.text = '$(warning) Blame paused';
-      this.statusBar.tooltip = PAUSED_TOOLTIP;
+      this.paint(editor, range, t(PAUSED_INLINE), surfaces);
+      this.statusBar.text = t('$(warning) Blame paused');
+      this.statusBar.tooltip = t(PAUSED_TOOLTIP);
       this.statusBar.command = undefined;
-      this.setState(document, line, PAUSED_INLINE, this.statusBar.text, surfaces);
+      this.setState(document, line, t(PAUSED_INLINE), this.statusBar.text, surfaces);
       return;
     }
     const text =
@@ -217,14 +218,14 @@ export class LineBlameController implements vscode.Disposable {
     this.statusBar.text = text.statusBar;
     if (text.sha && text.sha !== UNCOMMITTED_SHA && result.target.rootPath !== '') {
       this.statusBar.command = {
-        title: 'Show Commit Details',
+        title: t('Show Commit Details'),
         command: SHOW_COMMIT_DETAILS_COMMAND,
         arguments: [{ repoPath: result.target.rootPath, sha: text.sha }],
       };
     } else if (!text.sha && result.target.rev === undefined) {
       const args: DiffWithHeadArgs = { uri: document.uri.toString() };
       this.statusBar.command = {
-        title: 'Open Changes',
+        title: t('Open Changes'),
         command: DIFF_WITH_HEAD_COMMAND,
         arguments: [args],
       };

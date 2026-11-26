@@ -7,6 +7,7 @@ import type { BlameCommit, BlameHunk } from '@gitglasses/protocol';
 import { shortSha } from '@gitglasses/protocol/sha';
 import { codeSpan, escapeMarkdown, markdownLinkDestination } from '../system/markdown';
 import { relativeTime } from '../system/dates';
+import { t } from '../system/l10n';
 import { bodyLines, trailerBlock, type Trailer } from '../system/trailers';
 import { formatDateTime, originalLineOf } from './blameFormat';
 import { LINE_STORY_COMMAND, type LineStoryArgs } from '../lineStory/lineStoryLogic';
@@ -217,17 +218,17 @@ export function renderCommitHover(input: CommitHoverInput): string {
   if (input.body) parts.push(input.body + (input.bodyTruncated ? '\n\n…' : ''));
   if (input.pullRequest) {
     parts.push(
-      `$(git-pull-request) [Pull request #${input.pullRequest.number}](` +
+      `$(git-pull-request) [${t('Pull request #{0}', input.pullRequest.number)}](` +
         `${markdownLinkDestination(input.pullRequest.url)})`,
     );
   }
 
   const facts = [codeSpan(shortSha(hunk.sha))];
   if (input.stats) {
-    const files = input.stats.files === 1 ? '1 file' : `${input.stats.files} files`;
-    facts.push(`${files} changed, +${input.stats.additions} −${input.stats.deletions}`);
+    const files = input.stats.files === 1 ? t('{0} file', 1) : t('{0} files', input.stats.files);
+    facts.push(t('{0} changed, +{1} −{2}', files, input.stats.additions, input.stats.deletions));
   }
-  if (hunk.path !== target.path) facts.push(`was ${codeSpan(hunk.path)}`);
+  if (hunk.path !== target.path) facts.push(t('was {0}', codeSpan(hunk.path)));
   parts.push(facts.join(' · '));
   if (input.provenance) parts.push(input.provenance);
 
@@ -236,29 +237,29 @@ export function renderCommitHover(input: CommitHoverInput): string {
     const args: LineStoryArgs = { uri: input.documentUri, line: input.line };
     links.push(
       commandLink(
-        '$(question) Why this line?',
+        t('$(question) Why this line?'),
         LINE_STORY_COMMAND,
         args,
-        "The line's commit, pull request, linked issues and earlier versions",
+        t("The line's commit, pull request, linked issues and earlier versions"),
       ),
     );
   }
   if (target.repoPath !== '') {
     links.push(
       commandLink(
-        '$(eye) Details',
+        t('$(eye) Details'),
         SHOW_COMMIT_DETAILS_COMMAND,
         { repoPath: target.repoPath, sha: hunk.sha },
-        'Show Commit Details',
+        t('Show Commit Details'),
       ),
     );
   }
   links.push(
     commandLink(
-      '$(diff) Changes',
+      t('$(diff) Changes'),
       OPEN_CHANGES_COMMAND,
       openChangesArgs(target.repoId, hunk),
-      "Open this file's changes in the commit",
+      t("Open this file's changes in the commit"),
     ),
   );
   // Lines from the commit that added the file (root commit or not) have no
@@ -266,21 +267,23 @@ export function renderCommitHover(input: CommitHoverInput): string {
   if (hunk.previous) {
     links.push(
       commandLink(
-        '$(history) Blame Previous Revision',
+        t('$(history) Blame Previous Revision'),
         PREVIOUS_REVISION_COMMAND,
         previousRevisionArgs(target.repoId, hunk, input.line),
-        'Open the file as it was before this commit, blamed',
+        t('Open the file as it was before this commit, blamed'),
       ),
     );
   }
-  links.push(commandLink('$(copy) Copy SHA', COPY_SHA_COMMAND, { sha: hunk.sha }, 'Copy SHA'));
+  links.push(
+    commandLink(t('$(copy) Copy SHA'), COPY_SHA_COMMAND, { sha: hunk.sha }, t('Copy SHA')),
+  );
   if (input.remote && target.repoPath !== '') {
     links.push(
       commandLink(
-        '$(globe) Open on Remote',
+        t('$(globe) Open on Remote'),
         OPEN_COMMIT_ON_REMOTE_COMMAND,
         { sha: hunk.sha, repoPath: target.repoPath },
-        'Open the commit on the remote',
+        t('Open the commit on the remote'),
       ),
     );
   }
@@ -291,8 +294,9 @@ export function renderCommitHover(input: CommitHoverInput): string {
 export function renderUncommittedHover(documentUri: string): string {
   const args: DiffWithHeadArgs = { uri: documentUri };
   return (
-    '$(edit) **Uncommitted changes**\n\n' +
-    commandLink('$(diff) Open Changes', DIFF_WITH_HEAD_COMMAND, args, 'Compare with HEAD')
+    t('$(edit) **Uncommitted changes**') +
+    '\n\n' +
+    commandLink(t('$(diff) Open Changes'), DIFF_WITH_HEAD_COMMAND, args, t('Compare with HEAD'))
   );
 }
 
@@ -300,10 +304,12 @@ export function renderUncommittedHover(documentUri: string): string {
  *  pointer git stores rather than the lines shown. */
 export function renderLfsNotice(hasUncommittedChange: boolean): string {
   return (
-    '$(file-binary) **Git LFS file**: git stores a small pointer for this file, so blame ' +
-    "follows the pointer's history, not these lines. " +
+    t(
+      "$(file-binary) **Git LFS file**: git stores a small pointer for this file, so blame follows the pointer's history, not these lines.",
+    ) +
+    ' ' +
     (hasUncommittedChange
-      ? 'The content has uncommitted changes; it last changed in:'
-      : 'The content last changed in:')
+      ? t('The content has uncommitted changes; it last changed in:')
+      : t('The content last changed in:'))
   );
 }

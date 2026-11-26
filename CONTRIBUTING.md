@@ -44,6 +44,13 @@ toolchain needed) and the full build including the C++ engine.
   `protocol.schema.json`; CI fails when it is stale, and the engine's contract
   test checks live responses against it.
 - Code comments say what the code does and why, not how it was arrived at.
+- User-facing text goes through the localization helpers, never straight into a
+  message: `t()` from `extension/src/system/l10n.ts` in the extension host,
+  `t()` from `extension/webviews-src/shared/i18n.ts` in a webview, and
+  `%key%` entries in `extension/package.nls.json` for the manifest. The
+  English text is the key, placeholders are `{0}`, `{1}`, and `t()` belongs
+  inside a function body so the language is read when the text is shown. See
+  [docs/localization.md](docs/localization.md).
 
 ## Checks
 
@@ -60,6 +67,7 @@ trip.
 | VS Code end-to-end tests | `cd extension && pnpm test:e2e` |
 | Web extension smoke test (needs the `wasm` preset build) | `pnpm --filter gitglasses run test:web` |
 | Repository script tests | `pnpm test:scripts` |
+| Localization catalogues and source in step | `pnpm l10n:check` |
 
 ### Formatting
 

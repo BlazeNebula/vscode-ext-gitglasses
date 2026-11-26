@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { CommitSummaryInfo } from '@gitglasses/protocol';
 import { EngineClient } from '@gitglasses/rpc';
 import { RepositoryService } from '../model/repositoryService';
+import { t } from '../system/l10n';
 import { activeWorkspaceRepo } from '../views/viewBase';
 import { findShaMatches } from '../views/viewLogic';
 import { SHOW_COMMIT_DETAILS_COMMAND, ShowCommitDetailsArgs } from '../commitDetails/commitDetails';
@@ -24,7 +25,7 @@ export class ShaTerminalLinkProvider implements vscode.TerminalLinkProvider<ShaT
     return findShaMatches(context.line).map((match) => ({
       startIndex: match.startIndex,
       length: match.length,
-      tooltip: 'Show commit (GitGlasses)',
+      tooltip: t('Show commit (GitGlasses)'),
       sha: match.sha,
     }));
   }
@@ -37,7 +38,7 @@ export class ShaTerminalLinkProvider implements vscode.TerminalLinkProvider<ShaT
       repo = undefined;
     }
     if (!repo) {
-      void vscode.window.showWarningMessage('GitGlasses: no git repository in this workspace.');
+      void vscode.window.showWarningMessage(t('GitGlasses: no git repository in this workspace.'));
       return;
     }
 
@@ -54,7 +55,7 @@ export class ShaTerminalLinkProvider implements vscode.TerminalLinkProvider<ShaT
         query: { sha: link.sha },
       });
     } catch {
-      void vscode.window.showWarningMessage('GitGlasses: engine unavailable.');
+      void vscode.window.showWarningMessage(t('GitGlasses: engine unavailable.'));
       return;
     } finally {
       sub.dispose();
@@ -62,7 +63,7 @@ export class ShaTerminalLinkProvider implements vscode.TerminalLinkProvider<ShaT
 
     const commit = matches[0];
     if (!commit) {
-      void vscode.window.showWarningMessage(`GitGlasses: no commit found for ${link.sha}.`);
+      void vscode.window.showWarningMessage(t('GitGlasses: no commit found for {0}.', link.sha));
       return;
     }
     const args: ShowCommitDetailsArgs = {

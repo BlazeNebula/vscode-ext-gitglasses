@@ -3,9 +3,26 @@
 
 import { CancellationLike, FetchFn } from './aiProvider';
 import { ExtractedCompletion, HttpRequestSpec } from './requestBuilders';
+import { t } from '../system/l10n';
 
 export const defaultFetch: FetchFn = (url, init) =>
   (globalThis as { fetch: FetchFn }).fetch(url, init);
+
+/** What went wrong, for code that classifies a failure without reading its
+ *  (translatable) message. */
+export interface AiHttpFailure {
+  aiCode: 'unreachable' | 'http' | 'not-json' | 'no-answer' | 'no-text';
+  aiStatus?: number;
+}
+
+function httpFailure(
+  message: string,
+  aiCode: AiHttpFailure['aiCode'],
+  extra: { status?: number; cause?: unknown } = {},
+): Error {
+  const error = new Error(message, extra.cause === undefined ? undefined : { cause: extra.cause });
+  return Object.assign(error, { aiCode, aiStatus: extra.status });
+}
 
 /** Reads a fetch failure (no HTTP response at all) as something a user can
  *  act on: usually a server that is not running or not reachable. */
@@ -18,7 +35,9 @@ function connectionError(url: string, error: unknown): Error {
     // keep the raw url
   }
   const reason = error instanceof Error ? error.message : String(error);
-  return new Error(`could not reach ${origin} (${reason})`, { cause: error });
+  return httpFailure(t('could not reach {0} ({1})', origin, reason), 'unreachable', {
+    cause: error,
+  });
 }
 
 export async function executeHttpCompletion(
@@ -47,17 +66,21 @@ export async function executeHttpCompletion(
     }
     const raw = await response.text();
     if (!response.ok) {
-      throw new Error(`AI request failed (HTTP ${response.status}): ${raw.slice(0, 300)}`);
+      throw httpFailure(
+        t('AI request failed (HTTP {0}): {1}', response.status, raw.slice(0, 300)),
+        'http',
+        { status: response.status },
+      );
     }
     let json: unknown;
     try {
       json = JSON.parse(raw);
     } catch {
-      throw new Error(`AI response was not JSON: ${raw.slice(0, 200)}`);
+      throw httpFailure(t('AI response was not JSON: {0}', raw.slice(0, 200)), 'not-json');
     }
     const { text, problem } = extract(json);
-    if (problem) throw new Error(`No answer: ${problem}.`);
-    if (!text) throw new Error('AI response contained no completion text');
+    if (problem) throw httpFailure(t('No answer: {0}.', problem), 'no-answer');
+    if (!text) throw httpFailure(t('AI response contained no completion text'), 'no-text');
     return text;
   } finally {
     sub?.dispose();

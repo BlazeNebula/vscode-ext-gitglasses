@@ -15,6 +15,7 @@ import {
   type RepoDescriptor,
   type SnippetHost,
 } from '@gitglasses/integrations';
+import { t } from '../system/l10n';
 
 /** One `gitglasses.integrations.hosts` entry. */
 export interface HostSetting {
@@ -109,7 +110,9 @@ export function buildHostingEntries(
   }
   for (const setting of settings) {
     if (!isHostSetting(setting)) {
-      problems.push(`a hosts entry needs a "domain" and a "provider": ${JSON.stringify(setting)}`);
+      problems.push(
+        t('a hosts entry needs a "domain" and a "provider": {0}', JSON.stringify(setting)),
+      );
       continue;
     }
     const domain = setting.domain.trim().toLowerCase();
@@ -123,7 +126,7 @@ export function buildHostingEntries(
       entries.set(domain, { providerId: setting.provider, host: domain, provider });
     } catch (error) {
       // The default for a public host stays, so a typo cannot silence it.
-      problems.push(`${setting.provider} on ${setting.domain}: ${reason(error)}`);
+      problems.push(t('{0} on {1}: {2}', setting.provider, setting.domain, reason(error)));
     }
   }
   return { entries, problems };
@@ -156,7 +159,7 @@ export function buildIssueEntries(
   const problems: string[] = [];
   for (const setting of settings) {
     if (!isIssueSetting(setting)) {
-      problems.push(`an issues entry needs a "provider": ${JSON.stringify(setting)}`);
+      problems.push(t('an issues entry needs a "provider": {0}', JSON.stringify(setting)));
       continue;
     }
     try {
@@ -167,8 +170,11 @@ export function buildIssueEntries(
       });
       entries.push({ providerId: setting.provider, host: setting.host, provider });
     } catch (error) {
-      const where = setting.host ? ` on ${setting.host}` : '';
-      problems.push(`${setting.provider}${where}: ${reason(error)}`);
+      problems.push(
+        setting.host
+          ? t('{0} on {1}: {2}', setting.provider, setting.host, reason(error))
+          : t('{0}: {1}', setting.provider, reason(error)),
+      );
     }
   }
   return { entries, problems };

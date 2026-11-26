@@ -2,6 +2,7 @@
 // raise through the engine (ui/askpass). No vscode imports.
 
 import type { EngineRequestParams } from '@gitglasses/protocol';
+import { t } from '../system/l10n';
 
 export type AskpassRequest = EngineRequestParams<'ui/askpass'>;
 
@@ -9,24 +10,24 @@ export type AskpassRequest = EngineRequestParams<'ui/askpass'>;
 export function actionLabel(method: string | undefined): string | undefined {
   switch (method) {
     case 'mutate/push':
-      return 'Push';
+      return t('Push');
     case 'mutate/pull':
-      return 'Pull';
+      return t('Pull');
     case 'mutate/fetch':
-      return 'Fetch';
+      return t('Fetch');
     case 'mutate/commit':
-      return 'Commit';
+      return t('Commit');
     case 'mutate/merge':
-      return 'Merge';
+      return t('Merge');
     case 'mutate/cherryPick':
-      return 'Cherry-pick';
+      return t('Cherry-pick');
     case 'mutate/revert':
-      return 'Revert';
+      return t('Revert');
     case 'mutate/sequencer':
-      return 'Continue';
+      return t('Continue');
     case 'rebase/start':
     case 'rebase/continue':
-      return 'Rebase';
+      return t('Rebase');
     default:
       return undefined;
   }
@@ -36,14 +37,14 @@ export function actionLabel(method: string | undefined): string | undefined {
 export function promptTitle(request: AskpassRequest): string {
   // Background work (blame, history) prompts only to fetch objects a partial
   // clone left out.
-  const action = request.interactive ? actionLabel(request.method) : 'Download Missing Objects';
+  const action = request.interactive ? actionLabel(request.method) : t('Download Missing Objects');
   const host = request.host ? displayHost(request.host) : undefined;
   if (request.kind === 'hostKey') {
-    return `GitGlasses: ${host ? `Connect to ${host}` : 'Connect to an unknown host'}`;
+    return t('GitGlasses: {0}', host ? t('Connect to {0}', host) : t('Connect to an unknown host'));
   }
-  if (action && host) return `GitGlasses: ${action} (${host})`;
-  if (action) return `GitGlasses: ${action}`;
-  return host ? `GitGlasses: ${host}` : 'GitGlasses';
+  if (action && host) return t('GitGlasses: {0} ({1})', action, host);
+  if (action) return t('GitGlasses: {0}', action);
+  return host ? t('GitGlasses: {0}', host) : 'GitGlasses';
 }
 
 /** The line shown under the input: the prompt git, ssh or gpg printed,
@@ -52,7 +53,7 @@ export function promptText(request: AskpassRequest): string {
   const text = request.prompt.replace(/\s+$/, '').replace(/[:?]$/, '').trim();
   // ssh-keygen signing a commit asks without naming the key or the reason.
   if (text === 'Enter passphrase' && request.kind === 'passphrase') {
-    return 'Enter the passphrase of the ssh key that signs your commits';
+    return t('Enter the passphrase of the ssh key that signs your commits');
   }
   return text || defaultPrompt(request.kind);
 }
@@ -60,13 +61,13 @@ export function promptText(request: AskpassRequest): string {
 function defaultPrompt(kind: AskpassRequest['kind']): string {
   switch (kind) {
     case 'username':
-      return 'Username';
+      return t('Username');
     case 'password':
-      return 'Password';
+      return t('Password');
     case 'passphrase':
-      return 'Passphrase';
+      return t('Passphrase');
     default:
-      return 'Answer';
+      return t('Answer');
   }
 }
 
@@ -87,26 +88,26 @@ export function yesNoChoices(request: AskpassRequest): YesNoChoice[] {
   if (request.kind === 'hostKey') {
     return [
       {
-        label: '$(check) Trust this host and connect',
+        label: t('$(check) Trust this host and connect'),
         detail: request.fingerprint
-          ? `${request.fingerprint} (saved to known_hosts)`
-          : 'Its key is saved to known_hosts.',
+          ? t('{0} (saved to known_hosts)', request.fingerprint)
+          : t('Its key is saved to known_hosts.'),
         answer: 'yes',
       },
-      { label: '$(close) Do not connect', answer: 'no' },
+      { label: t('$(close) Do not connect'), answer: 'no' },
     ];
   }
   return [
-    { label: '$(check) Yes', answer: 'yes' },
-    { label: '$(close) No', answer: 'no' },
+    { label: t('$(check) Yes'), answer: 'yes' },
+    { label: t('$(close) No'), answer: 'no' },
   ];
 }
 
 /** Placeholder of a yes/no prompt: the question ssh asked, on one line. */
 export function yesNoQuestion(request: AskpassRequest): string {
   if (request.kind === 'hostKey') {
-    const host = request.host ? displayHost(request.host) : 'this host';
-    return `The authenticity of ${host} can't be established. Continue connecting?`;
+    const host = request.host ? displayHost(request.host) : t('this host');
+    return t("The authenticity of {0} can't be established. Continue connecting?", host);
   }
   return promptText(request).split('\n').pop() ?? '';
 }

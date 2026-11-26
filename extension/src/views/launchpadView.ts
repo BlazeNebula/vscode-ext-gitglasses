@@ -4,6 +4,7 @@ import { BUCKET_LABELS } from '../integrations/launchpadLogic';
 import type { LaunchpadModel, LaunchpadService } from '../integrations/launchpadService';
 import type { IntegrationService } from '../integrations/integrationService';
 import { relativeTime } from '../system/dates';
+import { t } from '../system/l10n';
 
 const REFRESH_INTERVAL_MS = 60_000;
 
@@ -34,19 +35,21 @@ function actionNode(label: string, icon: string, command: string, tooltip?: stri
 /** First run: what Launchpad is for, and the way to connect a provider.
  *  Short lines, since a sidebar cuts long ones off. */
 function welcomeNodes(): LaunchpadNode[] {
-  const intro = messageNode('Pull requests waiting on you');
+  const intro = messageNode(t('Pull requests waiting on you'));
   intro.item.iconPath = new vscode.ThemeIcon('rocket');
-  intro.item.tooltip =
-    'Launchpad gathers the pull requests and issues that need you, from every connected provider.';
+  intro.item.tooltip = t(
+    'Launchpad gathers the pull requests and issues that need you, from every connected provider.',
+  );
   return [
     intro,
-    actionNode('Connect GitHub…', 'github', CONNECT_GITHUB, 'Sign in to github.com.'),
+    actionNode(t('Connect GitHub…'), 'github', CONNECT_GITHUB, t('Sign in to github.com.')),
     actionNode(
-      'Connect Another Provider…',
+      t('Connect Another Provider…'),
       'plug',
       'gitglasses.connectIntegration',
-      'GitLab, Bitbucket, Azure DevOps, GitHub Enterprise Server, Jira or Linear, cloud or ' +
-        'self-hosted, and the hosts this workspace’s remotes point at.',
+      t(
+        'GitLab, Bitbucket, Azure DevOps, GitHub Enterprise Server, Jira or Linear, cloud or self-hosted, and the hosts this workspace’s remotes point at.',
+      ),
     ),
   ];
 }
@@ -71,7 +74,7 @@ function prNode(pr: PullRequest, snoozed: boolean): LaunchpadNode {
   const node: LaunchpadNode = { item, pr };
   item.command = {
     command: 'gitglasses.launchpad.open',
-    title: 'Open Pull Request',
+    title: t('Open Pull Request'),
     arguments: [node],
   };
   return node;
@@ -111,15 +114,15 @@ export class LaunchpadViewProvider implements vscode.TreeDataProvider<LaunchpadN
     if (node) return node.children ?? [];
     if (!this.model) {
       void this.reload();
-      return [messageNode('Loading…')];
+      return [messageNode(t('Loading…'))];
     }
     if (!this.model.connected) return welcomeNodes();
     if (this.model.groups.length === 0) {
-      return [messageNode('No open pull requests involving you')];
+      return [messageNode(t('No open pull requests involving you'))];
     }
     return this.model.groups.map((group) => {
       const item = new vscode.TreeItem(
-        BUCKET_LABELS[group.bucket],
+        t(BUCKET_LABELS[group.bucket]),
         group.bucket === 'snoozed'
           ? vscode.TreeItemCollapsibleState.Collapsed
           : vscode.TreeItemCollapsibleState.Expanded,
@@ -153,9 +156,10 @@ export function registerLaunchpad(
       return;
     }
     statusBar.text = `$(rocket) ${model.attentionCount}`;
-    statusBar.tooltip = `GitGlasses Launchpad: ${model.attentionCount} PR${
-      model.attentionCount === 1 ? '' : 's'
-    } need attention`;
+    statusBar.tooltip =
+      model.attentionCount === 1
+        ? t('GitGlasses Launchpad: {0} PR needs attention', model.attentionCount)
+        : t('GitGlasses Launchpad: {0} PRs need attention', model.attentionCount);
     statusBar.show();
   });
 
@@ -204,11 +208,14 @@ export function registerLaunchpad(
     vscode.commands.registerCommand('gitglasses.launchpad.open', (node?: LaunchpadNode) => {
       if (node?.pr) void vscode.env.openExternal(vscode.Uri.parse(node.pr.url));
     }),
-    vscode.commands.registerCommand('gitglasses.launchpad.copyUrl', async (node?: LaunchpadNode) => {
-      if (!node?.pr) return;
-      await vscode.env.clipboard.writeText(node.pr.url);
-      vscode.window.setStatusBarMessage(`Copied ${node.pr.url}`, 3000);
-    }),
+    vscode.commands.registerCommand(
+      'gitglasses.launchpad.copyUrl',
+      async (node?: LaunchpadNode) => {
+        if (!node?.pr) return;
+        await vscode.env.clipboard.writeText(node.pr.url);
+        vscode.window.setStatusBarMessage(t('Copied {0}', node.pr.url), 3000);
+      },
+    ),
     vscode.commands.registerCommand('gitglasses.launchpad.snooze', async (node?: LaunchpadNode) => {
       if (!node?.pr) return;
       await service.snooze(node.pr.id);

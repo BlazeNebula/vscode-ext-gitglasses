@@ -7,6 +7,7 @@ import {
   FetchFn,
 } from '../aiProvider';
 import { defaultFetch, executeHttpCompletion } from '../httpClient';
+import { t } from '../../system/l10n';
 import { buildOpenAiRequest, extractOpenAiText } from '../requestBuilders';
 
 export interface OpenAiProviderDeps {
@@ -29,7 +30,9 @@ export class OpenAiProvider implements AiProvider {
 
   async complete(req: CompletionRequest, token?: CancellationLike): Promise<string> {
     const apiKey = await this.deps.getSecret(aiSecretKey(this.id));
-    if (!apiKey) throw new Error('No OpenAI API key set (run "GitGlasses: Set AI API Key…").');
+    if (!apiKey) {
+      throw new Error(t('No OpenAI API key set (run "GitGlasses: Set AI API Key…").'));
+    }
     const spec = buildOpenAiRequest(req, {
       apiKey,
       model: this.deps.getModel(),

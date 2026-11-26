@@ -1,6 +1,8 @@
 // Pure repo-group logic (no vscode imports): storage (de)serialization and
 // .code-workspace file generation.
 
+import { t } from '../system/l10n';
+
 export interface RepoGroup {
   id: string;
   name: string;
@@ -72,14 +74,15 @@ export function serializeGroupExport(name: string, repos: readonly ExportedRepo[
     format: 'gitglasses-group',
     version: 1,
     name,
-    repos: repos.map((repo) => (repo.remoteUrl ? { remoteUrl: repo.remoteUrl } : { path: repo.path })),
+    repos: repos.map((repo) =>
+      repo.remoteUrl ? { remoteUrl: repo.remoteUrl } : { path: repo.path },
+    ),
   };
   return `${JSON.stringify(file, null, 2)}\n`;
 }
 
 export type GroupImportResult =
-  | { ok: true; name: string; repos: ExportedRepo[] }
-  | { ok: false; error: string };
+  { ok: true; name: string; repos: ExportedRepo[] } | { ok: false; error: string };
 
 /** Parse and validate a .ggworkspace file, returning friendly errors. */
 export function parseGroupExport(text: string): GroupImportResult {
@@ -87,26 +90,32 @@ export function parseGroupExport(text: string): GroupImportResult {
   try {
     json = JSON.parse(text);
   } catch {
-    return { ok: false, error: 'the file is not valid JSON (expected a .ggworkspace file)' };
+    return { ok: false, error: t('the file is not valid JSON (expected a .ggworkspace file)') };
   }
   if (typeof json !== 'object' || json === null || Array.isArray(json)) {
-    return { ok: false, error: 'the JSON is not a repo-group object' };
+    return { ok: false, error: t('the JSON is not a repo-group object') };
   }
   const obj = json as Record<string, unknown>;
   if (obj.format !== 'gitglasses-group') {
-    return { ok: false, error: 'not a GitGlasses repo group — missing "format": "gitglasses-group"' };
+    return {
+      ok: false,
+      error: t('not a GitGlasses repo group — missing "format": "gitglasses-group"'),
+    };
   }
   if (obj.version !== 1) {
     return {
       ok: false,
-      error: `unsupported group version ${JSON.stringify(obj.version)} — this build understands version 1`,
+      error: t(
+        'unsupported group version {0} — this build understands version 1',
+        JSON.stringify(obj.version),
+      ),
     };
   }
   if (typeof obj.name !== 'string' || obj.name.trim() === '') {
-    return { ok: false, error: 'the group has no name' };
+    return { ok: false, error: t('the group has no name') };
   }
   if (!Array.isArray(obj.repos)) {
-    return { ok: false, error: 'the group has no repos array' };
+    return { ok: false, error: t('the group has no repos array') };
   }
   const repos: ExportedRepo[] = [];
   for (const entry of obj.repos) {
@@ -119,7 +128,10 @@ export function parseGroupExport(text: string): GroupImportResult {
     }
   }
   if (repos.length === 0) {
-    return { ok: false, error: 'the group lists no usable repos (each needs a remoteUrl or path)' };
+    return {
+      ok: false,
+      error: t('the group lists no usable repos (each needs a remoteUrl or path)'),
+    };
   }
   return { ok: true, name: obj.name.trim(), repos };
 }
@@ -140,7 +152,11 @@ export function repoDirNameFromUrl(url: string): string {
     .trim()
     .replace(/[/\s]+$/, '')
     .replace(/\.git$/i, '');
-  const lastSegment = cleaned.split(/[/:\\]/).filter((segment) => segment !== '').pop() ?? '';
+  const lastSegment =
+    cleaned
+      .split(/[/:\\]/)
+      .filter((segment) => segment !== '')
+      .pop() ?? '';
   return lastSegment || 'repository';
 }
 

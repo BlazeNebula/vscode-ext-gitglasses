@@ -6,6 +6,7 @@ import { UNCOMMITTED_SHA, type BlameHunk, type LineHistoryEntry } from '@gitglas
 import type { StoryBlame, StoryVersion } from '@gitglasses/integrations';
 import type { FileBlame } from '../model/blameModel';
 import { lfsLastChange, originalLineOf } from '../annotations/blameFormat';
+import { t } from '../system/l10n';
 
 export const LINE_STORY_COMMAND = 'gitglasses.showLineStory';
 
@@ -72,7 +73,7 @@ export function storyBlameOf(blame: FileBlame, line: number): StoryBlame | undef
     previous: hunk.previous ? { ...hunk.previous } : undefined,
     author: commit?.author ?? NOBODY,
     committer: commit?.committer ?? NOBODY,
-    summary: commit?.summary ?? (hunk.sha === UNCOMMITTED_SHA ? 'Not committed yet' : ''),
+    summary: commit?.summary ?? (hunk.sha === UNCOMMITTED_SHA ? t('Not committed yet') : ''),
     boundary: commit?.boundary ?? false,
   };
 }
@@ -94,7 +95,7 @@ export function storyVersionOf(entry: LineHistoryEntry): StoryVersion {
 /** The panel's tab title: the file's name and the line. */
 export function lineStoryTitle(relativePath: string, line: number): string {
   const name = relativePath.split('/').pop() || relativePath;
-  return `Why ${name}:${line}?`;
+  return t('Why {0}:{1}?', name, line);
 }
 
 /** A URL the panel may hand to the browser: http or https only. */

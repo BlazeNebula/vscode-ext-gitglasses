@@ -27,6 +27,7 @@ import {
   gitMessage,
   operationLabel,
 } from './syncLogic';
+import { t } from '../system/l10n';
 
 /** What the sync flows need from the host. */
 export interface SyncHost {
@@ -65,7 +66,7 @@ function withProgress<T>(title: string, run: (token: CancellationLike) => Promis
   return vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
-      title: `GitGlasses: ${title}`,
+      title: t('GitGlasses: {0}', title),
       cancellable: true,
     },
     (_progress, token) => run(token),
@@ -89,7 +90,7 @@ export async function reportFailure(
   context: { retry?: () => Promise<unknown>; started?: number; repo?: Repo } = {},
 ): Promise<void> {
   if (cancelledByUser(error)) {
-    setStatus(`${label} cancelled`);
+    setStatus(t('{0} cancelled', label));
     return;
   }
   host.log(`${label} failed: ${error instanceof Error ? error.message : String(error)}`);
@@ -112,7 +113,7 @@ export async function reportFailure(
     return;
   }
   const choice = await vscode.window.showErrorMessage(
-    `GitGlasses: ${presentation.message}`,
+    t('GitGlasses: {0}', presentation.message),
     ...presentation.actions.map((action) => action.label),
   );
   const action = presentation.actions.find((candidate) => candidate.label === choice)?.action;
@@ -126,9 +127,9 @@ export async function reportFailure(
  * left to the caller.
  */
 export function reportIfStopped(error: unknown, repo?: Repo): boolean {
-  const label = operationLabel(gitErrorData(error)?.operation);
-  if (!label) return false;
-  void reportFailure(label, error, { repo });
+  const name = operationLabel(gitErrorData(error)?.operation);
+  if (!name) return false;
+  void reportFailure(t(name), error, { repo });
   return true;
 }
 
@@ -170,12 +171,12 @@ export async function push(engine: EngineClient, repo: Repo): Promise<void> {
   }
   const started = Date.now();
   try {
-    await withProgress(`Pushing '${status.branch}'…`, (token) =>
+    await withProgress(t("Pushing '{0}'…", status.branch), (token) =>
       engine.request('mutate/push', { repoId: repo.repoId }, token),
     );
-    setStatus(`Pushed '${status.branch}'`);
+    setStatus(t("Pushed '{0}'", status.branch));
   } catch (error) {
-    await reportFailure('Push', error, { started, repo, retry: () => push(engine, repo) });
+    await reportFailure(t('Push'), error, { started, repo, retry: () => push(engine, repo) });
   }
 }
 
@@ -190,10 +191,10 @@ export async function publish(
   const name = branch ?? (await engine.request('status/summary', { repoId: repo.repoId })).branch;
   const started = Date.now();
   try {
-    const result = await withProgress(`Publishing '${name}'…`, (token) =>
+    const result = await withProgress(t("Publishing '{0}'…", name), (token) =>
       engine.request('mutate/push', { repoId: repo.repoId, setUpstream: true, remote }, token),
     );
-    setStatus(`Published '${name}' to '${result.remote ?? remote ?? 'its remote'}'`);
+    setStatus(t("Published '{0}' to '{1}'", name, result.remote ?? remote ?? t('its remote')));
   } catch (error) {
     const data = gitErrorData(error);
     if (data?.kind === 'noRemote' && (data.remotes?.length ?? 0) > 1) {
@@ -201,7 +202,7 @@ export async function publish(
       if (picked) await publish(engine, repo, name, picked);
       return;
     }
-    await reportFailure('Publish', error, {
+    await reportFailure(t('Publish'), error, {
       started,
       repo,
       retry: () => publish(engine, repo, name, remote),
@@ -225,8 +226,8 @@ async function pickRemote(
   const picked = await vscode.window.showQuickPick(
     remotes.map((name) => ({ label: name, description: urls.get(name) })),
     {
-      title: `GitGlasses: Publish '${branch}'`,
-      placeHolder: 'Several remotes are configured and none is the default. Publish to which?',
+      title: t("GitGlasses: Publish '{0}'", branch),
+      placeHolder: t('Several remotes are configured and none is the default. Publish to which?'),
       ignoreFocusOut: true,
     },
   );
@@ -243,7 +244,7 @@ export async function pull(
 ): Promise<void> {
   const started = Date.now();
   try {
-    const { conflicts } = await withProgress('Pulling…', (token) =>
+    const { conflicts } = await withProgress(t('Pulling…'), (token) =>
       engine.request(
         'mutate/pull',
         {
@@ -256,20 +257,21 @@ export async function pull(
       ),
     );
     if (conflicts) showConflictGuidance('Pull');
-    else setStatus(choice.remember ? `Pulled (${choice.strategy} from now on)` : 'Pulled');
+    else setStatus(choice.remember ? t('Pulled ({0} from now on)', choice.strategy) : t('Pulled'));
   } catch (error) {
     const data = gitErrorData(error);
     if (data?.kind === 'divergent' && choice.strategy !== 'merge' && choice.strategy !== 'rebase') {
       const picked = await vscode.window.showQuickPick(divergedPullChoices(), {
-        title: 'GitGlasses: Pull',
-        placeHolder:
+        title: t('GitGlasses: Pull'),
+        placeHolder: t(
           'Your branch and its remote branch have diverged. How should they be combined?',
+        ),
         ignoreFocusOut: true,
       });
       if (picked) await pull(engine, repo, picked);
       return;
     }
-    await reportFailure('Pull', error, {
+    await reportFailure(t('Pull'), error, {
       started,
       repo,
       retry: () => pull(engine, repo, choice),
@@ -286,16 +288,16 @@ export async function fetch(
 ): Promise<void> {
   const started = Date.now();
   try {
-    await withProgress(prune ? 'Fetching (prune)…' : 'Fetching…', (token) =>
+    await withProgress(prune ? t('Fetching (prune)…') : t('Fetching…'), (token) =>
       engine.request(
         'mutate/fetch',
         { repoId: repo.repoId, prune, ...(remote !== undefined ? { remote } : {}) },
         token,
       ),
     );
-    setStatus(prune ? 'Fetched (pruned)' : 'Fetched');
+    setStatus(prune ? t('Fetched (pruned)') : t('Fetched'));
   } catch (error) {
-    await reportFailure('Fetch', error, {
+    await reportFailure(t('Fetch'), error, {
       started,
       repo,
       retry: () => fetch(engine, repo, prune, remote),
@@ -317,22 +319,28 @@ export async function runSequencer(
   } catch {
     // The engine answers with its own error below.
   }
-  const label = operationLabel(operation) ?? 'Operation';
+  const name = operationLabel(operation);
+  const label = name ? t(name) : t('Operation');
   if (operation === 'none') {
     void vscode.window.showInformationMessage(
-      'GitGlasses: no merge, rebase, cherry-pick or revert is in progress.',
+      t('GitGlasses: no merge, rebase, cherry-pick or revert is in progress.'),
     );
     return;
   }
-  const verb = action === 'continue' ? 'Continuing' : action === 'skip' ? 'Skipping' : 'Aborting';
+  const progress =
+    action === 'continue'
+      ? t('Continuing {0}…', label.toLowerCase())
+      : action === 'skip'
+        ? t('Skipping {0}…', label.toLowerCase())
+        : t('Aborting {0}…', label.toLowerCase());
   try {
-    const result = await withProgress(`${verb} ${label.toLowerCase()}…`, (token) =>
+    const result = await withProgress(progress, (token) =>
       engine.request('mutate/sequencer', { repoId: repo.repoId, action }, token),
     );
-    if (result.conflicts) showConflictGuidance(label);
-    else if (action === 'abort') setStatus(`${label} aborted`);
-    else if (result.completed) setStatus(`${label} completed`);
-    else setStatus(`${label} continued`);
+    if (result.conflicts) showConflictGuidance(name ?? 'Operation');
+    else if (action === 'abort') setStatus(t('{0} aborted', label));
+    else if (result.completed) setStatus(t('{0} completed', label));
+    else setStatus(t('{0} continued', label));
   } catch (error) {
     await reportFailure(label, error, { repo });
   }
@@ -343,7 +351,7 @@ export async function openConflicts(engine: EngineClient, repo: Repo): Promise<v
   const OPEN_LIMIT = 10;
   const { conflicted } = await engine.request('status/summary', { repoId: repo.repoId });
   if (conflicted.length === 0) {
-    void vscode.window.showInformationMessage('GitGlasses: no files are conflicted.');
+    void vscode.window.showInformationMessage(t('GitGlasses: no files are conflicted.'));
     return;
   }
   // Working-tree URIs use the editor's spelling of the root.
@@ -357,7 +365,11 @@ export async function openConflicts(engine: EngineClient, repo: Repo): Promise<v
   }
   if (conflicted.length > OPEN_LIMIT) {
     void vscode.window.showInformationMessage(
-      `GitGlasses: opened ${OPEN_LIMIT} of ${conflicted.length} conflicted files; the rest are in Source Control.`,
+      t(
+        'GitGlasses: opened {0} of {1} conflicted files; the rest are in Source Control.',
+        OPEN_LIMIT,
+        conflicted.length,
+      ),
     );
   }
 }

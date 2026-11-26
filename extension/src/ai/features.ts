@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { t } from '../system/l10n';
 import { CommitDetails, CommitSummaryInfo, DiffHunk, ErrorCodes } from '@gitglasses/protocol';
 import { EngineClient } from '@gitglasses/rpc';
 import { RepositoryService } from '../model/repositoryService';
@@ -136,11 +137,14 @@ class AiService {
       );
     } catch (error) {
       if (isCancellation(error)) return undefined;
-      const label = AI_PROVIDER_LABELS[ready.id];
-      this.log(`AI: ${label} request failed: ${errorMessage(error)}`);
-      const choose = 'Choose AI Provider…';
+      const providerLabel = AI_PROVIDER_LABELS[ready.id];
+      this.log(`AI: ${providerLabel} request failed: ${errorMessage(error)}`);
+      const choose = t('Choose AI Provider…');
       void vscode.window
-        .showErrorMessage(`GitGlasses AI (${label}): ${errorMessage(error)}`, choose)
+        .showErrorMessage(
+          t('GitGlasses AI ({0}): {1}', t(providerLabel), errorMessage(error)),
+          choose,
+        )
         .then(async (choice) => {
           if (choice === choose) await chooseProvider(this.context.secrets, { log: this.log });
         });
@@ -258,7 +262,7 @@ async function explainCommit(
   const ref =
     node?.sha ??
     (await vscode.window.showInputBox({
-      prompt: 'Commit to explain (sha, branch, tag, HEAD~n…)',
+      prompt: t('Commit to explain (sha, branch, tag, HEAD~n…)'),
       value: 'HEAD',
     }));
   if (!ref) return;
@@ -270,7 +274,7 @@ async function explainCommit(
     files = await collectCommitDiff(engine, repo.repoId, details, log);
   } catch (error) {
     void vscode.window.showWarningMessage(
-      `GitGlasses: cannot read commit "${ref}": ${errorMessage(error)}`,
+      t('GitGlasses: cannot read commit "{0}": {1}', ref, errorMessage(error)),
     );
     return;
   }
@@ -290,14 +294,14 @@ async function explainCommit(
     context.text,
   );
   const sha7 = shortSha(details.sha);
-  const result = await ai.complete(ready, `GitGlasses: explaining ${sha7}…`, {
+  const result = await ai.complete(ready, t('GitGlasses: explaining {0}…', sha7), {
     system: EXPLAIN_COMMIT_SYSTEM,
     prompt,
     maxTokens: 1024,
   });
   if (!result) return;
   await panel.show(
-    `Explain: ${sha7}`,
+    t('Explain: {0}', sha7),
     `# ${escapeMarkdownText(details.subject)}\n\n\`${details.sha}\` — ${escapeMarkdownText(details.author.name)}\n\n${result}\n`,
   );
 }
@@ -362,25 +366,25 @@ async function explainWip(
     status = await engine.request('status/summary', { repoId: repo.repoId });
     collected = await collectWipFiles(engine, repo.repoId);
   } catch (error) {
-    void vscode.window.showWarningMessage(`GitGlasses: status failed: ${errorMessage(error)}`);
+    void vscode.window.showWarningMessage(t('GitGlasses: status failed: {0}', errorMessage(error)));
     return;
   }
   if (collected.empty) {
-    void vscode.window.showInformationMessage('GitGlasses: working tree is clean.');
+    void vscode.window.showInformationMessage(t('GitGlasses: working tree is clean.'));
     return;
   }
   const ready = await ai.prepare();
   if (!ready) return;
   const context = buildDiffContext(collected.files, CONTEXT_BUDGET_TOKENS);
-  const result = await ai.complete(ready, 'GitGlasses: explaining working changes…', {
+  const result = await ai.complete(ready, t('GitGlasses: explaining working changes…'), {
     system: EXPLAIN_WIP_SYSTEM,
     prompt: explainWipPrompt(status, context.text),
     maxTokens: 1024,
   });
   if (!result) return;
   await panel.show(
-    'Explain: Working Changes',
-    `# Working changes on ${escapeMarkdownText(status.branch)}\n\n${result}\n`,
+    t('Explain: Working Changes'),
+    t('# Working changes on {0}', escapeMarkdownText(status.branch)) + `\n\n${result}\n`,
   );
 }
 
@@ -448,7 +452,7 @@ async function generateCommitMessage(
   try {
     status = await engine.request('status/summary', { repoId: repo.repoId });
   } catch (error) {
-    void vscode.window.showWarningMessage(`GitGlasses: status failed: ${errorMessage(error)}`);
+    void vscode.window.showWarningMessage(t('GitGlasses: status failed: {0}', errorMessage(error)));
     return;
   }
   // With nothing staged, Source Control commits every change, so the message
@@ -457,8 +461,8 @@ async function generateCommitMessage(
   if (!staged && (!box || status.unstaged.length === 0)) {
     void vscode.window.showInformationMessage(
       box
-        ? 'GitGlasses: there are no changes to describe.'
-        : 'GitGlasses: nothing staged — stage changes before generating a commit message.',
+        ? t('GitGlasses: there are no changes to describe.')
+        : t('GitGlasses: nothing staged — stage changes before generating a commit message.'),
     );
     return;
   }
@@ -467,7 +471,7 @@ async function generateCommitMessage(
   const paths = (staged ? status.staged : status.unstaged).map((change) => change.path);
   const files = await collectChangeHunks(engine, repo.repoId, paths, staged);
   const context = buildDiffContext(files, CONTEXT_BUDGET_TOKENS);
-  const raw = await ai.complete(ready, 'GitGlasses: generating commit message…', {
+  const raw = await ai.complete(ready, t('GitGlasses: generating commit message…'), {
     system: COMMIT_MESSAGE_SYSTEM,
     prompt: commitMessagePrompt(context.text, staged),
     maxTokens: 400,
@@ -480,7 +484,7 @@ async function generateCommitMessage(
     // commit flow (amend, sign-off, hooks, multi-line editing) takes over.
     box.inputBox.value = message;
     void vscode.commands.executeCommand('workbench.view.scm');
-    setStatus('commit message written to the Source Control box');
+    setStatus(t('commit message written to the Source Control box'));
     return;
   }
   await commitThroughEditor(engine, repo, message);
@@ -498,24 +502,25 @@ async function commitThroughEditor(
     language: 'git-commit',
   });
   await vscode.window.showTextDocument(document);
-  const commit = 'Commit Staged Changes';
+  const commit = t('Commit Staged Changes');
+  const copy = t('Copy Message');
   const choice = await vscode.window.showInformationMessage(
-    'GitGlasses: edit the generated message, then commit the staged changes with it.',
+    t('GitGlasses: edit the generated message, then commit the staged changes with it.'),
     commit,
-    'Copy Message',
+    copy,
   );
   const edited = document.getText().trim();
-  if (choice === 'Copy Message') {
+  if (choice === copy) {
     await vscode.env.clipboard.writeText(edited);
-    setStatus('commit message copied');
+    setStatus(t('commit message copied'));
     return;
   }
   if (choice !== commit || edited === '') return;
   try {
     const { sha } = await engine.request('mutate/commit', { repoId: repo.repoId, message: edited });
-    setStatus(`committed ${shortSha(sha)}`);
+    setStatus(t('committed {0}', shortSha(sha)));
   } catch (error) {
-    void vscode.window.showErrorMessage(`GitGlasses: commit failed: ${errorMessage(error)}`);
+    void vscode.window.showErrorMessage(t('GitGlasses: commit failed: {0}', errorMessage(error)));
   }
 }
 
@@ -536,14 +541,14 @@ async function nlSearch(
   const ready = await ai.prepare();
   if (!ready) return;
   const request = await vscode.window.showInputBox({
-    prompt: 'Describe the commits to find: who, what, which files or code, and when',
-    placeHolder: 'e.g. commits by alice about the login crash last month',
+    prompt: t('Describe the commits to find: who, what, which files or code, and when'),
+    placeHolder: t('e.g. commits by alice about the login crash last month'),
   });
   if (!request) return;
 
   // Code and file criteria need git log; dates work on every engine.
   const codeAndPaths = isMethodAvailable(engine.capabilities(), 'search/log');
-  const raw = await ai.complete(ready, 'GitGlasses: translating search…', {
+  const raw = await ai.complete(ready, t('GitGlasses: translating search…'), {
     system: nlSearchSystem(codeAndPaths),
     prompt: nlSearchPrompt(request, isoDay(new Date())),
     maxTokens: 300,
@@ -552,7 +557,11 @@ async function nlSearch(
   const parsed = parseNlSearchQuery(raw);
   if (!parsed.ok) {
     void vscode.window.showErrorMessage(
-      `GitGlasses AI: could not parse a search query (${parsed.error}). Model reply: ${raw.slice(0, 200)}`,
+      t(
+        'GitGlasses AI: could not parse a search query ({0}). Model reply: {1}',
+        parsed.error,
+        raw.slice(0, 200),
+      ),
     );
     return;
   }
@@ -560,7 +569,7 @@ async function nlSearch(
   if (searchView) {
     await searchView.runExternalSearch(
       parsed.query,
-      `for "${request}" (${describeQuery(parsed.query)})`,
+      t('for "{0}" ({1})', request, describeQuery(parsed.query)),
     );
     return;
   }
@@ -577,14 +586,17 @@ async function nlSearch(
     ({ truncated } = await searchCommitHistory(engine, request, (found) => matches.push(...found)));
   } catch (error) {
     void vscode.window.showWarningMessage(
-      `GitGlasses: ${searchRefusal(error) ?? `commit search failed: ${errorMessage(error)}`}`,
+      t(
+        'GitGlasses: {0}',
+        searchRefusal(error) ?? t('commit search failed: {0}', errorMessage(error)),
+      ),
     );
     return;
   }
 
   const queryLabel = describeQuery(parsed.query);
   if (matches.length === 0) {
-    void vscode.window.showInformationMessage(`GitGlasses: no commits ${queryLabel}.`);
+    void vscode.window.showInformationMessage(t('GitGlasses: no commits {0}.', queryLabel));
     return;
   }
   const picked = await vscode.window.showQuickPick(
@@ -594,7 +606,7 @@ async function nlSearch(
       commit,
     })),
     {
-      placeHolder: `${matches.length}${truncated ? '+' : ''} commits ${queryLabel}`,
+      placeHolder: t('{0} commits {1}', `${matches.length}${truncated ? '+' : ''}`, queryLabel),
       matchOnDescription: true,
     },
   );

@@ -98,627 +98,627 @@
     "commands": [
       {
         "command": "gitglasses.toggleLineBlame",
-        "title": "Toggle Inline Blame",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.toggleLineBlame.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.toggleFileBlame",
-        "title": "Toggle File Blame Annotations",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.toggleFileBlame.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.toggleHeatmap",
-        "title": "Toggle File Heatmap Annotations",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.toggleHeatmap.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.toggleChanges",
-        "title": "Toggle File Changes Annotations",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.toggleChanges.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.clearAnnotations",
-        "title": "Clear File Annotations",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.clearAnnotations.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.diffWithHead",
-        "title": "Open Changes with HEAD",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.diffWithHead.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.openFileAtRevision",
-        "title": "Open File at Revision",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.openFileAtRevision.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.restartEngine",
-        "title": "Restart Engine",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.restartEngine.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.refreshViews",
-        "title": "Refresh Views",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.refreshViews.title%",
+        "category": "%command.category%",
         "icon": "$(refresh)"
       },
       {
         "command": "gitglasses.searchCommits",
-        "title": "Search Commits…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.searchCommits.title%",
+        "category": "%command.category%",
         "icon": "$(search)"
       },
       {
         "command": "gitglasses.showLineHistory",
-        "title": "Show Line History for Selection",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.showLineHistory.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "gitglasses.copySha",
-        "title": "Copy SHA",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.copySha.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.openCommitDiff",
-        "title": "Open Commit",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.openCommitDiff.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.showCommitDetails",
-        "title": "Show Commit Details",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.showCommitDetails.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.showLineStory",
-        "title": "Why This Line?",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.showLineStory.title%",
+        "category": "%command.category%",
         "icon": "$(question)"
       },
       {
         "command": "gitglasses.blame.openChanges",
-        "title": "Open Changes in Commit",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.blame.openChanges.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.blame.previousRevision",
-        "title": "Blame Previous Revision",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.blame.previousRevision.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.showGraph",
-        "title": "Show Commit Graph",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.showGraph.title%",
+        "category": "%command.category%",
         "icon": "$(git-branch)"
       },
       {
         "command": "gitglasses.scm.showGraph",
-        "title": "Show Commit Graph",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.scm.showGraph.title%",
+        "category": "%command.category%",
         "icon": "$(git-branch)"
       },
       {
         "command": "gitglasses.showFileHistory",
-        "title": "Show Visual File History",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.showFileHistory.title%",
+        "category": "%command.category%",
         "icon": "$(graph-scatter)",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "gitglasses.groups.create",
-        "title": "Create Repo Group from Workspace",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.groups.create.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.groups.open",
-        "title": "Open Repo Group in New Window",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.groups.open.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.groups.delete",
-        "title": "Delete Repo Group",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.groups.delete.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.groups.export",
-        "title": "Export Repo Group…",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.groups.export.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.groups.import",
-        "title": "Import Repo Group…",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.groups.import.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.gitCommands",
-        "title": "Git Commands…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.gitCommands.title%",
+        "category": "%command.category%",
         "icon": "$(source-control)",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "gitglasses.interactiveRebase",
-        "title": "Interactive Rebase…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.interactiveRebase.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.continueOperation",
-        "title": "Continue Merge, Rebase, Cherry-pick or Revert",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.continueOperation.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.abortOperation",
-        "title": "Abort Merge, Rebase, Cherry-pick or Revert",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.abortOperation.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.worktrees.add",
-        "title": "Add Worktree…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.worktrees.add.title%",
+        "category": "%command.category%",
         "icon": "$(add)",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "gitglasses.worktrees.open",
-        "title": "Open in New Window",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.worktrees.open.title%",
+        "category": "%command.category%",
         "icon": "$(empty-window)"
       },
       {
         "command": "gitglasses.worktrees.remove",
-        "title": "Remove Worktree",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.worktrees.remove.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "gitglasses.worktrees.removeWithBranch",
-        "title": "Remove Worktree and Branch…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.worktrees.removeWithBranch.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.worktrees.compareWithBase",
-        "title": "Compare with Base",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.worktrees.compareWithBase.title%",
+        "category": "%command.category%",
         "icon": "$(git-compare)"
       },
       {
         "command": "gitglasses.worktrees.chooseBase",
-        "title": "Choose Base for Worktrees…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.worktrees.chooseBase.title%",
+        "category": "%command.category%",
         "icon": "$(target)"
       },
       {
         "command": "gitglasses.connectIntegration",
-        "title": "Connect Integration…",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.connectIntegration.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.disconnectIntegration",
-        "title": "Disconnect Integration…",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.disconnectIntegration.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.startWork",
-        "title": "Start Work on Issue…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.startWork.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "gitglasses.launchpad.refresh",
-        "title": "Refresh Launchpad",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.launchpad.refresh.title%",
+        "category": "%command.category%",
         "icon": "$(refresh)"
       },
       {
         "command": "gitglasses.launchpad.connectGitHub",
-        "title": "Connect GitHub…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.launchpad.connectGitHub.title%",
+        "category": "%command.category%",
         "icon": "$(github)"
       },
       {
         "command": "gitglasses.launchpad.open",
-        "title": "Open in Browser",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.launchpad.open.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.launchpad.copyUrl",
-        "title": "Copy URL",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.launchpad.copyUrl.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.launchpad.snooze",
-        "title": "Snooze",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.launchpad.snooze.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.launchpad.unsnooze",
-        "title": "Unsnooze",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.launchpad.unsnooze.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.ai.explainCommit",
-        "title": "AI Explain Commit",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.ai.explainCommit.title%",
+        "category": "%command.category%",
         "icon": "$(sparkle)"
       },
       {
         "command": "gitglasses.ai.explainWip",
-        "title": "AI Explain Working Changes",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.ai.explainWip.title%",
+        "category": "%command.category%",
         "icon": "$(sparkle)"
       },
       {
         "command": "gitglasses.ai.generateCommitMessage",
-        "title": "AI Generate Commit Message",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.ai.generateCommitMessage.title%",
+        "category": "%command.category%",
         "icon": "$(sparkle)",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "gitglasses.ai.nlSearch",
-        "title": "AI Search Commits (Natural Language)",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.ai.nlSearch.title%",
+        "category": "%command.category%",
         "icon": "$(sparkle)"
       },
       {
         "command": "gitglasses.ai.chooseProvider",
-        "title": "Choose AI Provider…",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.ai.chooseProvider.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.ai.setApiKey",
-        "title": "Set AI API Key…",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.ai.setApiKey.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.ai.clearApiKey",
-        "title": "Clear AI API Key…",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.ai.clearApiKey.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.createPatch",
-        "title": "Create Patch…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.createPatch.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.applyPatch",
-        "title": "Apply Patch…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.applyPatch.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.suggestChange",
-        "title": "Suggest Change for Pull Request…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.suggestChange.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.switchMode",
-        "title": "Switch Mode…",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.switchMode.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.home.push",
-        "title": "Push",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.home.push.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "gitglasses.home.pull",
-        "title": "Pull",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.home.pull.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "gitglasses.home.switchBranch",
-        "title": "Switch Branch…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.home.switchBranch.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "gitglasses.home.createBranch",
-        "title": "Create Branch…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.home.createBranch.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "gitglasses.home.dismissGetStarted",
-        "title": "Dismiss Get Started",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.home.dismissGetStarted.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.openWalkthrough",
-        "title": "Get Started",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.openWalkthrough.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.openOnRemote",
-        "title": "Open File on Remote",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.openOnRemote.title%",
+        "category": "%command.category%",
         "icon": "$(globe)"
       },
       {
         "command": "gitglasses.copyRemoteUrl",
-        "title": "Copy Remote File URL",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.copyRemoteUrl.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.openCommitOnRemote",
-        "title": "Open Commit on Remote",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.openCommitOnRemote.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.stageSelectedHunks",
-        "title": "Stage Selected Hunk(s)",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.stageSelectedHunks.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.unstageSelectedHunks",
-        "title": "Unstage Selected Hunk(s)",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.unstageSelectedHunks.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.addIntegration",
-        "title": "Add Integration…",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.addIntegration.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.removeIntegration",
-        "title": "Remove Integration…",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.removeIntegration.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.selectRepository",
-        "title": "Select Repository…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.selectRepository.title%",
+        "category": "%command.category%",
         "icon": "$(repo)"
       },
       {
         "command": "gitglasses.shortcut.showGraph",
-        "title": "Show Commit Graph (Keyboard Shortcut)",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.shortcut.showGraph.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.shortcut.toggleLineBlame",
-        "title": "Toggle Inline Blame (Keyboard Shortcut)",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.shortcut.toggleLineBlame.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.shortcut.toggleFileBlame",
-        "title": "Toggle File Blame Annotations (Keyboard Shortcut)",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.shortcut.toggleFileBlame.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.shortcut.showFileHistory",
-        "title": "Show Visual File History (Keyboard Shortcut)",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.shortcut.showFileHistory.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "gitglasses.shortcut.searchCommits",
-        "title": "Search Commits… (Keyboard Shortcut)",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.shortcut.searchCommits.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.shortcut.gitCommands",
-        "title": "Git Commands… (Keyboard Shortcut)",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.shortcut.gitCommands.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "gitglasses.comingFromGitGraph",
-        "title": "Coming from Git Graph?",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.comingFromGitGraph.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.branch.checkout",
-        "title": "Switch to Branch",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.branch.checkout.title%",
+        "category": "%command.category%",
         "icon": "$(arrow-swap)",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.branch.create",
-        "title": "Create Branch…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.branch.create.title%",
+        "category": "%command.category%",
         "icon": "$(add)",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.branch.rename",
-        "title": "Rename Branch…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.branch.rename.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.branch.delete",
-        "title": "Delete Branch…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.branch.delete.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.branch.merge",
-        "title": "Merge into Current Branch",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.branch.merge.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.branch.rebase",
-        "title": "Rebase Current Branch onto This…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.branch.rebase.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.branch.push",
-        "title": "Push Branch",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.branch.push.title%",
+        "category": "%command.category%",
         "icon": "$(cloud-upload)",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.branch.setUpstream",
-        "title": "Set Upstream…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.branch.setUpstream.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.branch.openOnRemote",
-        "title": "Open Branch on Remote",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.branch.openOnRemote.title%",
+        "category": "%command.category%",
         "icon": "$(globe)"
       },
       {
         "command": "gitglasses.ref.compareWithHead",
-        "title": "Compare with HEAD",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.ref.compareWithHead.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.ref.compareWithWorkingTree",
-        "title": "Compare with Working Tree",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.ref.compareWithWorkingTree.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.ref.copyName",
-        "title": "Copy Name",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.ref.copyName.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.tag.create",
-        "title": "Create Tag…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.tag.create.title%",
+        "category": "%command.category%",
         "icon": "$(add)",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.tag.delete",
-        "title": "Delete Tag…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.tag.delete.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.tag.push",
-        "title": "Push Tag…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.tag.push.title%",
+        "category": "%command.category%",
         "icon": "$(cloud-upload)",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.tag.deleteRemote",
-        "title": "Delete Tag from Remote…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.tag.deleteRemote.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.tag.checkout",
-        "title": "Check Out Tag (Detached HEAD)",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.tag.checkout.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.stash.apply",
-        "title": "Apply Stash",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.stash.apply.title%",
+        "category": "%command.category%",
         "icon": "$(check)",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.stash.pop",
-        "title": "Pop Stash",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.stash.pop.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.stash.drop",
-        "title": "Drop Stash…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.stash.drop.title%",
+        "category": "%command.category%",
         "icon": "$(trash)",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.stash.show",
-        "title": "Show Stash Changes",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.stash.show.title%",
+        "category": "%command.category%",
         "icon": "$(diff)"
       },
       {
         "command": "gitglasses.stash.create",
-        "title": "Stash Changes…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.stash.create.title%",
+        "category": "%command.category%",
         "icon": "$(add)",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.stash.createIncludeUntracked",
-        "title": "Stash Changes Including Untracked Files…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.stash.createIncludeUntracked.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.remote.fetch",
-        "title": "Fetch",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.remote.fetch.title%",
+        "category": "%command.category%",
         "icon": "$(sync)",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.remote.prune",
-        "title": "Fetch and Prune",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.remote.prune.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.remote.add",
-        "title": "Add Remote…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.remote.add.title%",
+        "category": "%command.category%",
         "icon": "$(add)",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.remote.remove",
-        "title": "Remove Remote…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.remote.remove.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.remote.openOnHost",
-        "title": "Open Remote in Browser",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.remote.openOnHost.title%",
+        "category": "%command.category%",
         "icon": "$(globe)"
       },
       {
         "command": "gitglasses.provenance.fetchNotes",
-        "title": "Fetch git-ai Notes with Every Fetch…",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.provenance.fetchNotes.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.rebase.show",
-        "title": "Show Paused Rebase",
-        "category": "GitGlasses"
+        "title": "%command.gitglasses.rebase.show.title%",
+        "category": "%command.category%"
       },
       {
         "command": "gitglasses.rebase.continue",
-        "title": "Continue Rebase",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.rebase.continue.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.rebase.skip",
-        "title": "Skip Commit and Continue Rebase",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.rebase.skip.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       },
       {
         "command": "gitglasses.rebase.abort",
-        "title": "Abort Rebase",
-        "category": "GitGlasses",
+        "title": "%command.gitglasses.rebase.abort.title%",
+        "category": "%command.category%",
         "enablement": "isWorkspaceTrusted && gitglasses.engineFullCapabilities"
       }
     ],
@@ -726,7 +726,7 @@
       "activitybar": [
         {
           "id": "gitglasses",
-          "title": "GitGlasses",
+          "title": "%viewsContainers.gitglasses.title%",
           "icon": "media/gitglasses.svg"
         }
       ]
@@ -735,54 +735,54 @@
       "gitglasses": [
         {
           "id": "gitglasses.views.home",
-          "name": "Home"
+          "name": "%views.gitglasses.views.home.name%"
         },
         {
           "id": "gitglasses.views.commits",
-          "name": "Commits"
+          "name": "%views.gitglasses.views.commits.name%"
         },
         {
           "id": "gitglasses.views.branches",
-          "name": "Branches",
+          "name": "%views.gitglasses.views.branches.name%",
           "visibility": "collapsed"
         },
         {
           "id": "gitglasses.views.fileHistory",
-          "name": "File History"
+          "name": "%views.gitglasses.views.fileHistory.name%"
         },
         {
           "id": "gitglasses.views.worktrees",
-          "name": "Worktrees",
+          "name": "%views.gitglasses.views.worktrees.name%",
           "visibility": "collapsed"
         },
         {
           "id": "gitglasses.views.searchCompare",
-          "name": "Search & Compare",
+          "name": "%views.gitglasses.views.searchCompare.name%",
           "visibility": "collapsed"
         },
         {
           "id": "gitglasses.views.launchpad",
-          "name": "Launchpad",
+          "name": "%views.gitglasses.views.launchpad.name%",
           "visibility": "collapsed"
         },
         {
           "id": "gitglasses.views.stashes",
-          "name": "Stashes",
+          "name": "%views.gitglasses.views.stashes.name%",
           "visibility": "hidden"
         },
         {
           "id": "gitglasses.views.tags",
-          "name": "Tags",
+          "name": "%views.gitglasses.views.tags.name%",
           "visibility": "hidden"
         },
         {
           "id": "gitglasses.views.remotes",
-          "name": "Remotes",
+          "name": "%views.gitglasses.views.remotes.name%",
           "visibility": "hidden"
         },
         {
           "id": "gitglasses.views.contributors",
-          "name": "Contributors",
+          "name": "%views.gitglasses.views.contributors.name%",
           "visibility": "hidden"
         }
       ]
@@ -790,13 +790,13 @@
     "walkthroughs": [
       {
         "id": "gitglasses.getStarted",
-        "title": "Get Started with GitGlasses",
-        "description": "Every feature is free, with no account to create and no telemetry. History, blame and the graph work offline; only integrations you connect, fetch, pull and push, and AI commands go online.",
+        "title": "%walkthrough.gitglasses.getStarted.title%",
+        "description": "%walkthrough.gitglasses.getStarted.description%",
         "steps": [
           {
             "id": "graph",
-            "title": "Read your history in the Commit Graph",
-            "description": "The graph shows branches, merges and authorship together, on public and private repositories alike.\n[Show Commit Graph](command:gitglasses.showGraph)\nComing from Git Graph? [Carry your settings over](command:gitglasses.comingFromGitGraph).",
+            "title": "%walkthrough.gitglasses.getStarted.graph.title%",
+            "description": "%walkthrough.gitglasses.getStarted.graph.description%",
             "media": {
               "markdown": "media/walkthrough/graph.md"
             },
@@ -806,8 +806,8 @@
           },
           {
             "id": "blame",
-            "title": "See who changed a line, as you type",
-            "description": "Inline blame annotates the current line. File blame and the heatmap annotate the whole file.\n[Toggle Inline Blame](command:gitglasses.toggleLineBlame)",
+            "title": "%walkthrough.gitglasses.getStarted.blame.title%",
+            "description": "%walkthrough.gitglasses.getStarted.blame.description%",
             "media": {
               "markdown": "media/walkthrough/blame.md"
             },
@@ -817,8 +817,8 @@
           },
           {
             "id": "fileHistory",
-            "title": "Trace a file over time",
-            "description": "Visual File History plots each revision by size and author, so churn is obvious at a glance.\n[Show Visual File History](command:gitglasses.showFileHistory)",
+            "title": "%walkthrough.gitglasses.getStarted.fileHistory.title%",
+            "description": "%walkthrough.gitglasses.getStarted.fileHistory.description%",
             "media": {
               "markdown": "media/walkthrough/history.md"
             },
@@ -828,8 +828,8 @@
           },
           {
             "id": "remote",
-            "title": "Jump to the file on your forge",
-            "description": "Open the current file, at the current line, on GitHub, GitLab or Bitbucket.\n[Open File on Remote](command:gitglasses.openOnRemote)",
+            "title": "%walkthrough.gitglasses.getStarted.remote.title%",
+            "description": "%walkthrough.gitglasses.getStarted.remote.description%",
             "media": {
               "markdown": "media/walkthrough/remote.md"
             },
@@ -839,8 +839,8 @@
           },
           {
             "id": "worktrees",
-            "title": "Work on two branches at once",
-            "description": "Worktrees check out another branch in a separate folder, so you can review a pull request without stashing.\n[Add Worktree…](command:gitglasses.worktrees.add)",
+            "title": "%walkthrough.gitglasses.getStarted.worktrees.title%",
+            "description": "%walkthrough.gitglasses.getStarted.worktrees.description%",
             "media": {
               "markdown": "media/walkthrough/worktrees.md"
             },
@@ -850,8 +850,8 @@
           },
           {
             "id": "ai",
-            "title": "Bring your own AI key, or none at all",
-            "description": "Explain a commit, or draft a commit message with the sparkle button in Source Control. Use a model your editor already provides, a local Ollama model, or your own API key. Nothing is metered and nothing is sent to GitGlasses.\n[Choose AI Provider…](command:gitglasses.ai.chooseProvider)",
+            "title": "%walkthrough.gitglasses.getStarted.ai.title%",
+            "description": "%walkthrough.gitglasses.getStarted.ai.description%",
             "media": {
               "markdown": "media/walkthrough/ai.md"
             },
@@ -864,8 +864,8 @@
           },
           {
             "id": "integrations",
-            "title": "Connect issues and pull requests",
-            "description": "Launchpad gathers your pull requests and issues. Connect a forge or issue tracker, cloud or self-hosted, without editing settings by hand.\n[Connect Integration…](command:gitglasses.connectIntegration)",
+            "title": "%walkthrough.gitglasses.getStarted.integrations.title%",
+            "description": "%walkthrough.gitglasses.getStarted.integrations.description%",
             "media": {
               "markdown": "media/walkthrough/integrations.md"
             },
@@ -1645,7 +1645,7 @@
     "customEditors": [
       {
         "viewType": "gitglasses.rebaseTodo",
-        "displayName": "GitGlasses Interactive Rebase",
+        "displayName": "%customEditors.gitglasses.rebaseTodo.displayName%",
         "selector": [
           {
             "filenamePattern": "git-rebase-todo"
@@ -1655,13 +1655,13 @@
       }
     ],
     "configuration": {
-      "title": "GitGlasses",
+      "title": "%configuration.title%",
       "properties": {
         "gitglasses.rebaseEditor.enabled": {
           "type": "boolean",
           "scope": "application",
           "default": false,
-          "markdownDescription": "Open the todo list of an interactive rebase started outside GitGlasses, such as `git rebase -i` in a terminal, in the GitGlasses rebase editor. Git must use VS Code as its editor, for example `git config --global sequence.editor \"code --wait\"`. Turn it on before git opens the list: git goes on as soon as any editor of the list closes, so reopening a list that is already open as text hands it to git unchanged. Read from user settings only."
+          "markdownDescription": "%configuration.gitglasses.rebaseEditor.enabled.markdownDescription%"
         },
         "gitglasses.mode": {
           "type": "string",
@@ -1672,25 +1672,25 @@
             "review"
           ],
           "enumDescriptions": [
-            "Annotations and CodeLens follow their individual settings",
-            "Distraction-free: hide inline blame, status bar blame, file annotations, and blame CodeLens",
-            "Review: gutter blame annotations forced on in the editors you open"
+            "%configuration.gitglasses.mode.enumDescriptions.0%",
+            "%configuration.gitglasses.mode.enumDescriptions.1%",
+            "%configuration.gitglasses.mode.enumDescriptions.2%"
           ],
           "default": "normal",
-          "description": "GitGlasses mode; switch via the status bar item or the Switch Mode command"
+          "description": "%configuration.gitglasses.mode.description%"
         },
         "gitglasses.keyboardShortcuts.enabled": {
           "type": "boolean",
           "scope": "window",
           "default": false,
-          "markdownDescription": "Turn on GitGlasses keyboard shortcuts: `Ctrl+Alt+G` (`Cmd+Alt+G` on macOS), then `G` Commit Graph, `B` inline blame, `Shift+B` file blame, `H` visual file history, `F` search commits or `C` Git Commands. Off by default, so none of the editor's own shortcuts are taken over. On Windows keyboard layouts where `AltGr+G` types a character, leave this off and bind the commands in Keyboard Shortcuts instead."
+          "markdownDescription": "%configuration.gitglasses.keyboardShortcuts.enabled.markdownDescription%"
         },
         "gitglasses.currentLine.enabled": {
           "type": "boolean",
           "scope": "window",
           "default": true,
           "order": 10,
-          "markdownDescription": "Show blame at the end of the line the cursor is on. **GitGlasses: Toggle Inline Blame** flips this setting. The status bar item follows `#gitglasses.statusBar.blame#` on its own."
+          "markdownDescription": "%configuration.gitglasses.currentLine.enabled.markdownDescription%"
         },
         "gitglasses.currentLine.delay": {
           "type": "number",
@@ -1699,14 +1699,14 @@
           "minimum": 0,
           "maximum": 5000,
           "order": 11,
-          "markdownDescription": "Milliseconds the cursor rests on a line before its inline and status bar blame show. After an edit, blame always waits at least 300 ms so typing does not blame every keystroke."
+          "markdownDescription": "%configuration.gitglasses.currentLine.delay.markdownDescription%"
         },
         "gitglasses.currentLine.format": {
           "type": "string",
           "scope": "window",
           "default": "${author}, ${date} • ${summary}",
           "order": 12,
-          "markdownDescription": "Text of the current-line blame. Tokens: `${author}` (author name), `${email}` (author email), `${date}` (author date in the `#gitglasses.blame.dateStyle#` style), `${ago}` (author date, relative), `${summary}` (first line of the message), `${sha}` (short sha)."
+          "markdownDescription": "%configuration.gitglasses.currentLine.format.markdownDescription%"
         },
         "gitglasses.statusBar.blame": {
           "type": "string",
@@ -1717,27 +1717,27 @@
             "hide"
           ],
           "enumDescriptions": [
-            "Show the current line's blame in the status bar unless VS Code's own Git blame item (`git.blame.statusBarItem.enabled`, with `git.enabled` on) is showing, so the same line is not described twice",
-            "Always show it, next to VS Code's own item if that is on, whether or not inline blame is on",
-            "Never show it"
+            "%configuration.gitglasses.statusBar.blame.enumDescriptions.0%",
+            "%configuration.gitglasses.statusBar.blame.enumDescriptions.1%",
+            "%configuration.gitglasses.statusBar.blame.enumDescriptions.2%"
           ],
           "default": "auto",
           "order": 13,
-          "markdownDescription": "Status bar blame for the current line, independent of `#gitglasses.currentLine.enabled#`. Its tooltip shows the full commit like the hover does, and clicking it opens the commit's details. In `auto`, GitGlasses steps aside while VS Code's built-in `#git.blame.statusBarItem.enabled#` is showing (it does not while `#git.enabled#` is off); set this to `show` (and optionally turn the built-in item off) to use the GitGlasses item instead."
+          "markdownDescription": "%configuration.gitglasses.statusBar.blame.markdownDescription%"
         },
         "gitglasses.statusBar.format": {
           "type": "string",
           "scope": "window",
           "default": "${author}, ${date}",
           "order": 14,
-          "markdownDescription": "Text of the status bar blame, with the tokens of `#gitglasses.currentLine.format#`."
+          "markdownDescription": "%configuration.gitglasses.statusBar.format.markdownDescription%"
         },
         "gitglasses.hovers.enabled": {
           "type": "boolean",
           "scope": "window",
           "default": true,
           "order": 15,
-          "markdownDescription": "Show the blamed commit when hovering a line: author and dates, the full message, the pull request it came from when the message names one, and links to the commit's details and changes, the file before the commit, the sha and the commit on the remote."
+          "markdownDescription": "%configuration.gitglasses.hovers.enabled.markdownDescription%"
         },
         "gitglasses.blame.dateStyle": {
           "type": "string",
@@ -1748,20 +1748,20 @@
             "iso"
           ],
           "enumDescriptions": [
-            "3 days ago",
-            "Oct 17, 2026 (in your locale)",
-            "2026-10-17"
+            "%configuration.gitglasses.blame.dateStyle.enumDescriptions.0%",
+            "%configuration.gitglasses.blame.dateStyle.enumDescriptions.1%",
+            "%configuration.gitglasses.blame.dateStyle.enumDescriptions.2%"
           ],
           "default": "relative",
           "order": 16,
-          "markdownDescription": "How `${date}` renders in the current-line and status bar blame."
+          "markdownDescription": "%configuration.gitglasses.blame.dateStyle.markdownDescription%"
         },
         "gitglasses.blame.ignoreWhitespace": {
           "type": "boolean",
           "scope": "window",
           "default": false,
           "order": 17,
-          "markdownDescription": "Ignore whitespace-only changes when attributing lines (`git blame -w`)."
+          "markdownDescription": "%configuration.gitglasses.blame.ignoreWhitespace.markdownDescription%"
         },
         "gitglasses.blame.detectMovedLines": {
           "type": "string",
@@ -1772,20 +1772,20 @@
             "acrossFiles"
           ],
           "enumDescriptions": [
-            "Attribute moved or copied lines to the commit that moved them, like plain `git blame`",
-            "Follow lines moved or copied within the file to the commit that wrote them (`git blame -M`)",
-            "Also follow lines moved or copied from other files changed in the same commit (`git blame -C`)"
+            "%configuration.gitglasses.blame.detectMovedLines.enumDescriptions.0%",
+            "%configuration.gitglasses.blame.detectMovedLines.enumDescriptions.1%",
+            "%configuration.gitglasses.blame.detectMovedLines.enumDescriptions.2%"
           ],
           "default": "off",
           "order": 18,
-          "markdownDescription": "Move and copy detection. Slower on large histories. Needs the git CLI; without it blame works as with `off`."
+          "markdownDescription": "%configuration.gitglasses.blame.detectMovedLines.markdownDescription%"
         },
         "gitglasses.blame.useIgnoreRevsFile": {
           "type": "boolean",
           "scope": "window",
           "default": true,
           "order": 19,
-          "markdownDescription": "Look through the commits listed in the files `blame.ignoreRevsFile` names, or in the repository's `.git-blame-ignore-revs` when that git setting is unset, as GitHub does. A file that does not exist, or that git cannot read (an abbreviated sha, say), is skipped with a note in the GitGlasses output. Needs the git CLI."
+          "markdownDescription": "%configuration.gitglasses.blame.useIgnoreRevsFile.markdownDescription%"
         },
         "gitglasses.views.pageSize": {
           "type": "number",
@@ -1793,7 +1793,7 @@
           "default": 50,
           "minimum": 10,
           "maximum": 1000,
-          "description": "Commits loaded per page in the Commits and File History views"
+          "description": "%configuration.gitglasses.views.pageSize.description%"
         },
         "gitglasses.graph.pageSize": {
           "type": "number",
@@ -1801,7 +1801,7 @@
           "default": 200,
           "minimum": 50,
           "maximum": 5000,
-          "description": "Rows loaded per page in the Commit Graph and Visual File History"
+          "description": "%configuration.gitglasses.graph.pageSize.description%"
         },
         "gitglasses.graph.maxLanes": {
           "type": "number",
@@ -1809,31 +1809,31 @@
           "default": 20,
           "minimum": 4,
           "maximum": 200,
-          "description": "Most branch lanes the Commit Graph draws side by side. Lanes past it fold into one column marked +N, so commit messages stay readable on merge-heavy repositories. The graph also never takes more than 40% of the panel's width."
+          "description": "%configuration.gitglasses.graph.maxLanes.description%"
         },
         "gitglasses.codeLens.enabled": {
           "type": "boolean",
           "scope": "window",
           "default": true,
-          "description": "Show git blame CodeLens above files and top-level symbols"
+          "description": "%configuration.gitglasses.codeLens.enabled.description%"
         },
         "gitglasses.provenance.enabled": {
           "type": "boolean",
           "scope": "window",
           "default": true,
-          "markdownDescription": "Show the AI provenance commits declare: an `AI` badge and a filter in the Commit Graph, a line in the blame hover and in Commit Details, and a mark in the Commits and File History views. Only declarations are read: git-ai notes in `refs/notes/ai`, `Co-authored-by`, `Assisted-by` and `Generated-by` trailers, and authors or committers that are known agent identities. Nothing is inferred from the code. Turn off to hide provenance everywhere."
+          "markdownDescription": "%configuration.gitglasses.provenance.enabled.markdownDescription%"
         },
         "gitglasses.engine.path": {
           "type": "string",
           "scope": "machine-overridable",
           "default": "",
-          "description": "Path to gitglasses-engine (defaults to the bundled binary)"
+          "description": "%configuration.gitglasses.engine.path.description%"
         },
         "gitglasses.web.maxRepoBytes": {
           "type": "number",
           "scope": "machine-overridable",
           "default": 209715200,
-          "description": "Web only: maximum total bytes mirrored into the in-memory wasm engine before GitGlasses aborts with an error (default 200 MB)"
+          "description": "%configuration.gitglasses.web.maxRepoBytes.description%"
         },
         "gitglasses.engine.logLevel": {
           "type": "string",
@@ -1846,13 +1846,13 @@
             "error"
           ],
           "default": "warn",
-          "description": "Engine log level (logs go to the GitGlasses output channel)"
+          "description": "%configuration.gitglasses.engine.logLevel.description%"
         },
         "gitglasses.integrations.hosts": {
           "type": "array",
           "scope": "machine-overridable",
           "default": [],
-          "description": "Git hosting instances beyond github.com, gitlab.com and bitbucket.org, e.g. [{ \"domain\": \"github.example.com\", \"provider\": \"github-enterprise\" }]. Azure DevOps takes dev.azure.com plus an organization.",
+          "description": "%configuration.gitglasses.integrations.hosts.description%",
           "items": {
             "type": "object",
             "required": [
@@ -1895,7 +1895,7 @@
           "type": "array",
           "scope": "machine-overridable",
           "default": [],
-          "description": "Issue tracker integrations, e.g. [{ \"provider\": \"jira\", \"host\": \"mycompany.atlassian.net\" }]",
+          "description": "%configuration.gitglasses.integrations.issues.description%",
           "items": {
             "type": "object",
             "required": [
@@ -1937,70 +1937,70 @@
             "ollama"
           ],
           "enumDescriptions": [
-            "Not chosen yet: the first AI command asks which provider to use",
-            "A language model another extension provides to the editor, such as GitHub Copilot (VS Code only)",
-            "Anthropic Claude API (bring your own key)",
-            "OpenAI API or any compatible endpoint (bring your own key)",
-            "Google Gemini API (bring your own key)",
-            "Ollama: on this machine, no key, nothing sent over the network"
+            "%configuration.gitglasses.ai.provider.enumDescriptions.0%",
+            "%configuration.gitglasses.ai.provider.enumDescriptions.1%",
+            "%configuration.gitglasses.ai.provider.enumDescriptions.2%",
+            "%configuration.gitglasses.ai.provider.enumDescriptions.3%",
+            "%configuration.gitglasses.ai.provider.enumDescriptions.4%",
+            "%configuration.gitglasses.ai.provider.enumDescriptions.5%"
           ],
           "default": "none",
-          "markdownDescription": "Where GitGlasses AI requests go. Until a provider is chosen, the first AI command offers the ones this editor can use; change it any time with **GitGlasses: Choose AI Provider…**. Saving an API key with **GitGlasses: Set AI API Key…** switches to that provider."
+          "markdownDescription": "%configuration.gitglasses.ai.provider.markdownDescription%"
         },
         "gitglasses.ai.model": {
           "type": "string",
           "scope": "machine-overridable",
           "default": "",
-          "description": "Model id for the selected AI provider (empty = provider default)",
-          "markdownDeprecationMessage": "Use the per-provider model settings instead, such as `#gitglasses.ai.anthropic.model#`; GitGlasses moves this value there when it switches provider."
+          "description": "%configuration.gitglasses.ai.model.description%",
+          "markdownDeprecationMessage": "%configuration.gitglasses.ai.model.markdownDeprecationMessage%"
         },
         "gitglasses.ai.anthropic.model": {
           "type": "string",
           "scope": "machine-overridable",
           "default": "",
-          "description": "Anthropic model id, such as claude-sonnet-5-5 or claude-haiku-5-5 (empty = claude-opus-5-5)"
+          "description": "%configuration.gitglasses.ai.anthropic.model.description%"
         },
         "gitglasses.ai.openai.model": {
           "type": "string",
           "scope": "machine-overridable",
           "default": "",
-          "description": "OpenAI model id, or the model name an OpenAI-compatible endpoint expects (empty = gpt-6-luna)"
+          "description": "%configuration.gitglasses.ai.openai.model.description%"
         },
         "gitglasses.ai.gemini.model": {
           "type": "string",
           "scope": "machine-overridable",
           "default": "",
-          "description": "Gemini model id (empty = gemini-3.8-flash)"
+          "description": "%configuration.gitglasses.ai.gemini.model.description%"
         },
         "gitglasses.ai.ollama.model": {
           "type": "string",
           "scope": "machine-overridable",
           "default": "",
-          "description": "Ollama model name (empty = gemma4 when installed, otherwise the first installed model)"
+          "description": "%configuration.gitglasses.ai.ollama.model.description%"
         },
         "gitglasses.ai.vscodeLm.model": {
           "type": "string",
           "scope": "machine-overridable",
           "default": "",
-          "description": "Id, family or name of the editor language model to use (empty = the first available, preferring GitHub Copilot)"
+          "description": "%configuration.gitglasses.ai.vscodeLm.model.description%"
         },
         "gitglasses.ai.openai.baseUrl": {
           "type": "string",
           "scope": "machine",
           "default": "",
-          "description": "Base URL for OpenAI-compatible endpoints (empty = https://api.openai.com/v1)"
+          "description": "%configuration.gitglasses.ai.openai.baseUrl.description%"
         },
         "gitglasses.ai.ollama.host": {
           "type": "string",
           "scope": "machine",
           "default": "",
-          "description": "Ollama server URL (empty = http://localhost:11434)"
+          "description": "%configuration.gitglasses.ai.ollama.host.description%"
         },
         "gitglasses.autolinks": {
           "type": "array",
           "scope": "machine-overridable",
           "default": [],
-          "description": "Custom autolink patterns applied to commit messages, e.g. [{ \"regex\": \"TICKET-(\\\\d+)\", \"urlTemplate\": \"https://tracker.example.com/browse/TICKET-$1\" }]",
+          "description": "%configuration.gitglasses.autolinks.description%",
           "items": {
             "type": "object",
             "required": [
@@ -2046,5 +2046,6 @@
     "mocha": "^10.8.2",
     "typescript": "^6.0.3",
     "vitest": "^2.1.0"
-  }
+  },
+  "l10n": "./l10n"
 }

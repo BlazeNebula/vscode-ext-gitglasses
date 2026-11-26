@@ -13,6 +13,9 @@
 !media/icon.png
 !media/walkthrough/**
 !package.json
+!package.nls.json
+!package.nls.*.json
+!l10n/**
 !README.md
 !CHANGELOG.md
 !LICENSE

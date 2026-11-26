@@ -22,6 +22,7 @@ import {
 import { conflictLabel } from '../model/conflictLogic';
 import { allowedDespiteConflicts } from '../commands/conflictGuard';
 import * as sync from '../sync/syncCommands';
+import { t } from '../system/l10n';
 
 const REFRESH_DEBOUNCE_MS = 300;
 
@@ -61,18 +62,29 @@ function actionNode(label: string, icon: string, command: string, args?: unknown
 function glimpsePrNode(bucket: string, pr: PullRequest): ViewNode {
   const item = new vscode.TreeItem(pr.title, vscode.TreeItemCollapsibleState.None);
   item.iconPath = new vscode.ThemeIcon(
-    bucket === 'blocked' ? 'error' : bucket === 'needs-your-review' ? 'code-review' : 'git-pull-request',
+    bucket === 'blocked'
+      ? 'error'
+      : bucket === 'needs-your-review'
+        ? 'code-review'
+        : 'git-pull-request',
   );
   const updatedSeconds = Date.parse(pr.updatedAt) / 1000;
-  const label = BUCKET_LABELS[bucket as keyof typeof BUCKET_LABELS] ?? bucket;
+  const label = t(BUCKET_LABELS[bucket as keyof typeof BUCKET_LABELS] ?? bucket);
   item.description = `${label} · #${pr.number} · ${pr.repo.owner}/${pr.repo.name} · ${relativeTime(
     Number.isFinite(updatedSeconds) ? updatedSeconds : Date.now() / 1000,
   )}`;
-  item.tooltip = `${pr.title}\n${pr.repo.owner}/${pr.repo.name}#${pr.number} by ${pr.author.username}\n${pr.url}`;
+  item.tooltip = `${pr.title}\n${pr.repo.owner}/${pr.repo.name}#${pr.number} ${t(
+    'by {0}',
+    pr.author.username,
+  )}\n${pr.url}`;
   item.contextValue = 'gitglassesHomePr';
   // Reuses the launchpad open handler, which reads `pr` off its argument.
   const node: ViewNode & { pr: PullRequest } = { item, pr };
-  item.command = { command: 'gitglasses.launchpad.open', title: 'Open Pull Request', arguments: [node] };
+  item.command = {
+    command: 'gitglasses.launchpad.open',
+    title: t('Open Pull Request'),
+    arguments: [node],
+  };
   return node;
 }
 
@@ -85,18 +97,19 @@ function conflictsSection(repo: ActiveRepo, conflicted: readonly string[]): View
     item.resourceUri = uri;
     item.iconPath = new vscode.ThemeIcon('warning');
     item.contextValue = 'gitglassesConflictedFile';
-    item.command = { command: 'vscode.open', title: 'Open File', arguments: [uri] };
+    item.command = { command: 'vscode.open', title: t('Open File'), arguments: [uri] };
     return { item };
   });
   const section = sectionNode(
-    'Conflicts',
+    t('Conflicts'),
     'warning',
     children,
-    `${conflictLabel(conflicted.length)} — resolve, stage, then continue`,
+    t('{0} — resolve, stage, then continue', conflictLabel(conflicted.length)),
   );
-  section.item.tooltip =
+  const unfinished =
     'A merge, rebase or cherry-pick is unfinished. Resolve these files and stage ' +
     'them, then continue or abort the operation.';
+  section.item.tooltip = t(unfinished);
   return section;
 }
 
@@ -166,18 +179,27 @@ export class HomeViewProvider extends ViewBase {
       branchCardDescription(status, head),
     );
     const branchLine = head.unborn
-      ? `Branch: ${head.branch || '(unnamed)'}, no commits yet`
+      ? t('Branch: {0}, no commits yet', head.branch || t('(unnamed)'))
       : head.detached
-        ? `HEAD detached at ${head.oid}`
-        : `Branch: ${status.branch}`;
-    const upstreamLines = head.unborn || head.detached
-      ? []
-      : [`Upstream: ${status.upstream ?? 'none'}`, `Ahead ${status.ahead} / behind ${status.behind}`];
+        ? t('HEAD detached at {0}', head.oid)
+        : t('Branch: {0}', status.branch);
+    const upstreamLines =
+      head.unborn || head.detached
+        ? []
+        : [
+            t('Upstream: {0}', status.upstream ?? t('none')),
+            t('Ahead {0} / behind {1}', status.ahead, status.behind),
+          ];
     node.item.tooltip = [
       branchLine,
       ...upstreamLines,
-      `${status.conflicted.length} conflicted, ${status.staged.length} staged, ` +
-        `${status.unstaged.length} unstaged, ${status.untracked.length} untracked`,
+      t(
+        '{0} conflicted, {1} staged, {2} unstaged, {3} untracked',
+        status.conflicted.length,
+        status.staged.length,
+        status.unstaged.length,
+        status.untracked.length,
+      ),
     ].join('\n');
     return node;
   }
@@ -189,29 +211,30 @@ export class HomeViewProvider extends ViewBase {
       const model = await this.launchpad.getModel();
       if (!model.connected) {
         children = [
-          actionNode('Connect an integration…', 'plug', 'gitglasses.connectIntegration'),
+          actionNode(t('Connect an integration…'), 'plug', 'gitglasses.connectIntegration'),
         ];
       } else {
         const picked = glimpsePrs(model.groups);
-        description = model.attentionCount > 0 ? `${model.attentionCount} need attention` : undefined;
+        description =
+          model.attentionCount > 0 ? t('{0} need attention', model.attentionCount) : undefined;
         children =
           picked.length > 0
             ? picked.map(({ bucket, item }) => glimpsePrNode(bucket, item))
-            : [messageNode('No open pull requests involving you')];
+            : [messageNode(t('No open pull requests involving you'))];
       }
     } catch {
-      children = [messageNode('Launchpad unavailable')];
+      children = [messageNode(t('Launchpad unavailable'))];
     }
-    return sectionNode('Launchpad', 'rocket', children, description);
+    return sectionNode(t('Launchpad'), 'rocket', children, description);
   }
 
   private getStarted(): ViewNode {
-    return sectionNode('Get Started', 'star', [
-      actionNode('Show Commit Graph', 'git-branch', 'gitglasses.showGraph'),
-      actionNode('Toggle File Blame', 'eye', 'gitglasses.toggleFileBlame'),
-      actionNode('Search Commits…', 'search', 'gitglasses.searchCommits'),
-      actionNode('Show Visual File History', 'graph-scatter', 'gitglasses.showFileHistory'),
-      actionNode('Dismiss', 'close', 'gitglasses.home.dismissGetStarted'),
+    return sectionNode(t('Get Started'), 'star', [
+      actionNode(t('Show Commit Graph'), 'git-branch', 'gitglasses.showGraph'),
+      actionNode(t('Toggle File Blame'), 'eye', 'gitglasses.toggleFileBlame'),
+      actionNode(t('Search Commits…'), 'search', 'gitglasses.searchCommits'),
+      actionNode(t('Show Visual File History'), 'graph-scatter', 'gitglasses.showFileHistory'),
+      actionNode(t('Dismiss'), 'close', 'gitglasses.home.dismissGetStarted'),
     ]);
   }
 
@@ -267,7 +290,7 @@ export function registerHomeCommands(
           const { branches } = await engine.request('refs/list', { repoId: repo.repoId });
           const candidates = branches.filter((branch) => !branch.current);
           if (candidates.length === 0) {
-            void vscode.window.showInformationMessage('GitGlasses: no other branches.');
+            void vscode.window.showInformationMessage(t('GitGlasses: no other branches.'));
             return;
           }
           const picked = await vscode.window.showQuickPick(
@@ -275,11 +298,11 @@ export function registerHomeCommands(
               label: branch.name,
               description: shortSha(branch.sha),
             })),
-            { placeHolder: 'Branch to switch to' },
+            { placeHolder: t('Branch to switch to') },
           );
           if (!picked) return;
           await engine.request('mutate/switch', { repoId: repo.repoId, ref: picked.label });
-          setStatus(`Switched to '${picked.label}'`);
+          setStatus(t("Switched to '{0}'", picked.label));
         },
         { guardConflicts: true },
       ),
@@ -289,8 +312,8 @@ export function registerHomeCommands(
         'create branch',
         async (repo) => {
           const name = await vscode.window.showInputBox({
-            prompt: 'Branch name',
-            validateInput: (value) => (value.trim() ? undefined : 'Branch name is required'),
+            prompt: t('Branch name'),
+            validateInput: (value) => (value.trim() ? undefined : t('Branch name is required')),
           });
           if (!name) return;
           await engine.request('mutate/branchCreate', {
@@ -298,7 +321,7 @@ export function registerHomeCommands(
             name: name.trim(),
             checkout: true,
           });
-          setStatus(`Created branch '${name.trim()}'`);
+          setStatus(t("Created branch '{0}'", name.trim()));
         },
         { guardConflicts: true },
       ),

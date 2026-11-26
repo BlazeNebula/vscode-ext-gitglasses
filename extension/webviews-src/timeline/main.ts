@@ -16,6 +16,7 @@ import {
   zoomDomain,
 } from './timelineLogic';
 import { TimelineRenderer, plotScale, readThemeColors } from './renderer';
+import { t } from '../shared/i18n';
 
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
 
@@ -25,8 +26,8 @@ const post = (message: WebviewToHostMessage): void => vscode.postMessage(message
 document.body.innerHTML = `
   <canvas id="canvas"></canvas>
   <div id="tooltip"></div>
-  <button id="load-more">Load older commits…</button>
-  <div id="empty">Loading history…</div>
+  <button id="load-more">${t('Load older commits…')}</button>
+  <div id="empty">${t('Loading history…')}</div>
 `;
 
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
@@ -62,7 +63,7 @@ function render(): void {
   if (!userAdjustedDomain) domain = timeDomain(timesMs, Date.now());
   empty.style.display = entries.length === 0 ? 'block' : 'none';
   if (entries.length === 0 && filePath !== '') {
-    empty.textContent = loadPending ? 'Loading history…' : `No history for ${filePath}`;
+    empty.textContent = loadPending ? t('Loading history…') : t('No history for {0}', filePath);
   }
   renderer.render({
     entries,

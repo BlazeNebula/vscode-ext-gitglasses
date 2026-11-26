@@ -58,6 +58,9 @@ export const Uri = {
 
 export const FileType = { Unknown: 0, File: 1, Directory: 2, SymbolicLink: 64 } as const;
 
+/** The editor's language decides which webview dictionary a panel loads. */
+export const env = { language: 'en' };
+
 export interface FakeTextDocument {
   uri: FakeUri;
   isDirty: boolean;

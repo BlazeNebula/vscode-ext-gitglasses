@@ -31,6 +31,7 @@ import { confirmWorktreeForceRemove, confirmWorktreeRemove } from '../commands/c
 import { confirmDestructive, errorMessage, setStatus, showPick } from '../commands/ui';
 import { encodeRevisionUri } from '../scm/revisionContentProvider';
 import { shortSha } from '@gitglasses/protocol/sha';
+import { t } from '../system/l10n';
 
 interface WorktreeNode extends ViewNode {
   worktreePath?: string;
@@ -174,7 +175,7 @@ export class WorktreesViewProvider extends ViewBase {
 
   private async loadStatus(worktreePath: string): Promise<WorktreeStatus> {
     const repo = this.listedRepo;
-    if (!repo) throw new Error('no repository listed');
+    if (!repo) throw new Error(t('no repository listed'));
     try {
       return await this.engine.request('worktree/status', {
         repoId: repo.repoId,
@@ -225,7 +226,7 @@ async function activeRepoOrWarn(repos: RepositoryService): Promise<ActiveRepo | 
     repo = undefined;
   }
   if (!repo) {
-    void vscode.window.showWarningMessage('GitGlasses: no git repository in this workspace.');
+    void vscode.window.showWarningMessage(t('GitGlasses: no git repository in this workspace.'));
   }
   return repo;
 }
@@ -241,30 +242,35 @@ async function addWorktree(
   try {
     ({ branches } = await engine.request('refs/list', { repoId: repo.repoId }));
   } catch (error) {
-    void vscode.window.showErrorMessage(`GitGlasses: add worktree failed: ${errorMessage(error)}`);
+    void vscode.window.showErrorMessage(
+      t('GitGlasses: add worktree failed: {0}', errorMessage(error)),
+    );
     return;
   }
   const refPick = await showPick(
     branches.map((branch) => ({
       label: branch.name,
-      description: shortSha(branch.sha) + (branch.current ? ' (current)' : ''),
+      description: branch.current ? t('{0} (current)', shortSha(branch.sha)) : shortSha(branch.sha),
     })),
-    { title: 'Add Worktree', placeholder: 'Ref to check out in the new worktree' },
+    {
+      title: t('Add Worktree'),
+      placeholder: t('Ref to check out in the new worktree'),
+    },
   );
   if (refPick === 'back' || !refPick) return;
   const ref = refPick.label;
 
   const suggested = defaultWorktreePath(repo.rootPath, ref);
   const enteredPath = await vscode.window.showInputBox({
-    prompt: 'Worktree path (relative paths resolve against the repository root)',
+    prompt: t('Worktree path (relative paths resolve against the repository root)'),
     value: suggested,
-    validateInput: (value) => (value.trim() ? undefined : 'Path is required'),
+    validateInput: (value) => (value.trim() ? undefined : t('Path is required')),
   });
   if (!enteredPath?.trim()) return;
   const worktreePath = path.resolve(repo.rootPath, enteredPath.trim());
 
   const newBranch = await vscode.window.showInputBox({
-    prompt: 'New branch name (leave empty to check out the ref directly)',
+    prompt: t('New branch name (leave empty to check out the ref directly)'),
     value: '',
   });
   if (newBranch === undefined) return;
@@ -277,11 +283,13 @@ async function addWorktree(
       createBranch: newBranch.trim() || undefined,
     });
   } catch (error) {
-    void vscode.window.showErrorMessage(`GitGlasses: add worktree failed: ${errorMessage(error)}`);
+    void vscode.window.showErrorMessage(
+      t('GitGlasses: add worktree failed: {0}', errorMessage(error)),
+    );
     return;
   }
   view.refresh();
-  setStatus(`Added worktree at ${worktreePath}`);
+  setStatus(t('Added worktree at {0}', worktreePath));
 }
 
 async function removeWorktree(
@@ -312,13 +320,13 @@ async function removeWorktree(
       });
     } catch (error) {
       void vscode.window.showErrorMessage(
-        `GitGlasses: remove worktree failed: ${errorMessage(error)}`,
+        t('GitGlasses: remove worktree failed: {0}', errorMessage(error)),
       );
       return;
     }
   }
   view.refresh();
-  setStatus(`Removed worktree at ${worktreePath}`);
+  setStatus(t('Removed worktree at {0}', worktreePath));
 }
 
 /** The status a command acts on, read now rather than from the row. */
@@ -347,7 +355,7 @@ async function removeWorktreeAndBranch(
   if (!worktree || worktree.current || worktree.bare) return;
   await withRepo(
     repos,
-    'remove worktree',
+    t('remove worktree'),
     async (repo) => {
       const status = await freshStatus(engine, view, repo, worktree);
       if (!(await confirmDestructive(confirmWorktreeAndBranchRemove(worktree, status)))) return;
@@ -377,8 +385,8 @@ async function removeWorktreeAndBranch(
       }
       setStatus(
         worktree.branch
-          ? `Removed worktree ${worktreeLabel(worktree.path)} and branch ${worktree.branch}`
-          : `Removed worktree ${worktreeLabel(worktree.path)}`,
+          ? t('Removed worktree {0} and branch {1}', worktreeLabel(worktree.path), worktree.branch)
+          : t('Removed worktree {0}', worktreeLabel(worktree.path)),
       );
     },
     node?.repo,
@@ -400,13 +408,13 @@ async function compareWithBase(
   let compared: ComparedFile[] | undefined;
   await withRepo(
     repos,
-    'compare with base',
+    t('compare with base'),
     async (repo) => {
       const status = await freshStatus(engine, view, repo, worktree);
       const base = status.base;
       if (!base) {
         void vscode.window.showInformationMessage(
-          'GitGlasses: no base to compare with. Choose one with "Choose Base for Worktrees…".',
+          t('GitGlasses: no base to compare with. Choose one with "Choose Base for Worktrees…".'),
         );
         return;
       }
@@ -422,7 +430,7 @@ async function compareWithBase(
       let entries: CompareEntry[] = compareEntries(files);
       let right: (file: string) => vscode.Uri = (file) =>
         encodeRevisionUri(repo.repoId, file, worktree.sha);
-      let title = `${base.ref} ↔ ${label}`;
+      let title = t('{0} ↔ {1}', base.ref, label);
       if ((status.dirty ?? 0) > 0) {
         const root = vscode.Uri.file(worktree.path);
         const located = await repos.locateOrDiscover(vscode.Uri.joinPath(root, '.gitglasses'), {
@@ -432,7 +440,7 @@ async function compareWithBase(
           const wip = await engine.request('status/summary', { repoId: located.repoId });
           entries = workingTreeCompareEntries(files, wip);
           right = (file) => vscode.Uri.joinPath(root, ...file.split('/'));
-          title = `${base.ref} ↔ ${label} (Working Tree)`;
+          title = t('{0} ↔ {1} (Working Tree)', base.ref, label);
         } else {
           log(`compare with base: ${worktree.path} did not resolve; comparing commits only`);
         }
@@ -460,7 +468,7 @@ async function openComparison(
   log: (line: string) => void,
 ): Promise<ComparedFile[]> {
   if (entries.length === 0) {
-    void vscode.window.showInformationMessage(`GitGlasses: ${title}: no differences.`);
+    void vscode.window.showInformationMessage(t('GitGlasses: {0}: no differences.', title));
     return [];
   }
   const root = vscode.Uri.file(worktreePath);
@@ -478,7 +486,7 @@ async function openComparison(
   }
   const picked = await showPick(
     entries.map((entry) => ({ label: entry.path, entry })),
-    { title, placeholder: 'File to compare' },
+    { title, placeholder: t('File to compare') },
   );
   if (picked === 'back' || !picked) return resources;
   const { entry } = picked;
@@ -497,25 +505,25 @@ async function chooseBase(
   repos: RepositoryService,
   view: WorktreesViewProvider,
 ): Promise<void> {
-  await withRepo(repos, 'choose base', async (repo) => {
+  await withRepo(repos, t('choose base'), async (repo) => {
     const refs = await engine.request('refs/list', { repoId: repo.repoId });
     const current = view.baseFor(repo);
     const mark = (name: string): string | undefined =>
-      name === current ? 'current base' : undefined;
+      name === current ? t('current base') : undefined;
     type BaseItem = vscode.QuickPickItem & { base?: string };
     const items: BaseItem[] = [
       {
-        label: '$(home) Main worktree branch',
-        description: current === undefined ? 'current base' : undefined,
-        detail: 'Compare with the branch checked out in the main worktree',
+        label: t('$(home) Main worktree branch'),
+        description: current === undefined ? t('current base') : undefined,
+        detail: t('Compare with the branch checked out in the main worktree'),
       },
-      { label: 'Branches', kind: vscode.QuickPickItemKind.Separator },
+      { label: t('Branches'), kind: vscode.QuickPickItemKind.Separator },
       ...refs.branches.map((branch) => ({
         label: branch.name,
         description: mark(branch.name),
         base: branch.name,
       })),
-      { label: 'Remote branches', kind: vscode.QuickPickItemKind.Separator },
+      { label: t('Remote branches'), kind: vscode.QuickPickItemKind.Separator },
       ...refs.remotes.flatMap((remote) =>
         remote.branches.map((branch) => {
           const name = `${remote.name}/${branch.name}`;
@@ -524,8 +532,8 @@ async function chooseBase(
       ),
     ];
     const picked = await showPick(items, {
-      title: 'Choose Base for Worktrees',
-      placeholder: 'Branch the worktrees are compared and merge-checked against',
+      title: t('Choose Base for Worktrees'),
+      placeholder: t('Branch the worktrees are compared and merge-checked against'),
     });
     if (picked === 'back' || !picked) return;
     await view.setBase(repo, picked.base);

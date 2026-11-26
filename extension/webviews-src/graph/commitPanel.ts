@@ -11,6 +11,7 @@ import type {
   DetailsToHostMessage,
 } from './ipc';
 import { renderDetails } from './details';
+import { t } from '../shared/i18n';
 
 declare function acquireVsCodeApi(): {
   postMessage(message: unknown): void;
@@ -24,7 +25,7 @@ const post = (message: DetailsToHostMessage | { type: 'ready' }): void =>
 
 const root = document.createElement('main');
 root.id = 'commit-details';
-root.setAttribute('aria-label', 'Commit details');
+root.setAttribute('aria-label', t('Commit details'));
 document.body.append(root);
 
 function show(view: DetailsView | undefined): void {

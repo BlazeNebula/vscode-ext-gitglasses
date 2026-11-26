@@ -70,6 +70,7 @@ import { registerProvenanceCommands } from './provenance/provenanceCommands';
 import { registerLineStory } from './lineStory/lineStory';
 import { WalkthroughOpener } from './home/walkthrough';
 import { registerGitGraphMigration } from './onboarding/gitGraphMigration';
+import { t } from './system/l10n';
 
 /** Views whose contents follow HEAD and the ref graph. */
 export const HISTORY_VIEWS = [
@@ -91,7 +92,7 @@ export function createMethodNotSupportedNotifier(): (message: string) => void {
     const now = Date.now();
     if (message === last.message && now - last.at < UNSUPPORTED_THROTTLE_MS) return;
     last = { message, at: now };
-    void vscode.window.showWarningMessage(`GitGlasses: ${message}`);
+    void vscode.window.showWarningMessage(t('GitGlasses: {0}', message));
   };
 }
 
@@ -110,8 +111,9 @@ export function createRestrictedNotifier(): () => void {
   return (): void => {
     if (shown) return;
     shown = true;
-    void vscode.window.showWarningMessage(RESTRICTED_NOTICE, MANAGE_TRUST).then((choice) => {
-      if (choice === MANAGE_TRUST) {
+    const manageTrust = t(MANAGE_TRUST);
+    void vscode.window.showWarningMessage(t(RESTRICTED_NOTICE), manageTrust).then((choice) => {
+      if (choice === manageTrust) {
         void vscode.commands.executeCommand('workbench.trust.manage');
       }
     });
@@ -367,7 +369,7 @@ export function createCore(context: vscode.ExtensionContext, deps: CoreDeps): Co
     const located = await repos.locateOrDiscover(uri);
     if (!located) {
       void vscode.window.showInformationMessage(
-        'GitGlasses: this file is not inside a repository.',
+        t('GitGlasses: this file is not inside a repository.'),
       );
       return undefined;
     }
@@ -379,7 +381,7 @@ export function createCore(context: vscode.ExtensionContext, deps: CoreDeps): Co
   > => {
     const editor = deps.activeEditor();
     if (!editor) {
-      void vscode.window.showInformationMessage('GitGlasses: open a file first.');
+      void vscode.window.showInformationMessage(t('GitGlasses: open a file first.'));
       return undefined;
     }
     const located = await locateFile(editor.document.uri);
@@ -432,14 +434,14 @@ export function createCore(context: vscode.ExtensionContext, deps: CoreDeps): Co
         'vscode.diff',
         original,
         located.uri,
-        `${located.relativePath} (HEAD ↔ Working Tree)`,
+        t('{0} (HEAD ↔ Working Tree)', located.relativePath),
       );
     }),
     vscode.commands.registerCommand('gitglasses.openFileAtRevision', async () => {
       const located = await locateActiveFile();
       if (!located) return;
       const rev = await vscode.window.showInputBox({
-        prompt: 'Revision (sha, branch, tag, HEAD~n…)',
+        prompt: t('Revision (sha, branch, tag, HEAD~n…)'),
         value: 'HEAD',
       });
       if (!rev) return;
@@ -482,7 +484,7 @@ export function createCore(context: vscode.ExtensionContext, deps: CoreDeps): Co
     vscode.commands.registerCommand('gitglasses.copySha', async (node?: ViewNode) => {
       if (typeof node?.sha !== 'string') return;
       await vscode.env.clipboard.writeText(node.sha);
-      vscode.window.setStatusBarMessage(`Copied ${shortSha(node.sha)}`, 3000);
+      vscode.window.setStatusBarMessage(t('Copied {0}', shortSha(node.sha)), 3000);
     }),
     vscode.commands.registerCommand('gitglasses.openCommitDiff', (node?: ViewNode) =>
       openCommitDiff(node, repos),
@@ -501,11 +503,13 @@ export function createCore(context: vscode.ExtensionContext, deps: CoreDeps): Co
           endLine: selection.end.line + 1,
         }));
       } catch {
-        void vscode.window.showWarningMessage('GitGlasses: line history failed; see output.');
+        void vscode.window.showWarningMessage(t('GitGlasses: line history failed; see output.'));
         return;
       }
       if (entries.length === 0) {
-        void vscode.window.showInformationMessage('GitGlasses: no history for the selected lines.');
+        void vscode.window.showInformationMessage(
+          t('GitGlasses: no history for the selected lines.'),
+        );
         return;
       }
       const picked = await vscode.window.showQuickPick(
@@ -515,7 +519,13 @@ export function createCore(context: vscode.ExtensionContext, deps: CoreDeps): Co
           detail: `${entry.path}  +${entry.additions} −${entry.deletions}`,
           entry,
         })),
-        { placeHolder: `History of lines ${selection.start.line + 1}-${selection.end.line + 1}` },
+        {
+          placeHolder: t(
+            'History of lines {0}-{1}',
+            selection.start.line + 1,
+            selection.end.line + 1,
+          ),
+        },
       );
       if (!picked) return;
       const uri = encodeRevisionUri(located.repoId, picked.entry.path, picked.entry.sha);

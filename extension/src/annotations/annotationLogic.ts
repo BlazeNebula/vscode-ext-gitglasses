@@ -4,6 +4,7 @@
 import { BlameCommit, BlameHunk, UNCOMMITTED_SHA } from '@gitglasses/protocol';
 import { FileBlame } from '../model/blameModel';
 import { relativeTime } from '../system/dates';
+import { t } from '../system/l10n';
 import { lfsLastChange } from './blameFormat';
 
 /** Documents whose mode is remembered across reloads; the oldest entries past
@@ -61,7 +62,7 @@ export function formatGutterLabel(
   commits: Record<string, BlameCommit>,
   nowUnixSeconds?: number,
 ): string {
-  if (hunk.sha === UNCOMMITTED_SHA) return padGutterLabel('Uncommitted');
+  if (hunk.sha === UNCOMMITTED_SHA) return padGutterLabel(t('Uncommitted'));
   const commit = commits[hunk.sha];
   if (!commit) return padGutterLabel(hunk.sha.slice(0, SHORT_SHA_LENGTH));
   return padGutterLabel(
@@ -202,11 +203,7 @@ export interface RangeSummary {
 }
 
 /** Aggregates committed authors over an inclusive 1-based line range. */
-export function summarizeRange(
-  blame: FileBlame,
-  startLine: number,
-  endLine: number,
-): RangeSummary {
+export function summarizeRange(blame: FileBlame, startLine: number, endLine: number): RangeSummary {
   const authors = new Set<string>();
   let mostRecent: { author: string; time: number } | undefined;
   let hasUncommitted = false;
@@ -234,10 +231,11 @@ export function formatFileLensTitle(
   summary: RangeSummary,
   nowUnixSeconds?: number,
 ): string | undefined {
-  if (!summary.mostRecent) return summary.hasUncommitted ? 'Uncommitted changes' : undefined;
-  const plural = summary.authorCount === 1 ? 'author' : 'authors';
+  if (!summary.mostRecent) return summary.hasUncommitted ? t('Uncommitted changes') : undefined;
   const when = relativeTime(summary.mostRecent.time, nowUnixSeconds);
-  return `${summary.authorCount} ${plural} (${summary.mostRecent.author}, ${when})`;
+  return summary.authorCount === 1
+    ? t('{0} author ({1}, {2})', summary.authorCount, summary.mostRecent.author, when)
+    : t('{0} authors ({1}, {2})', summary.authorCount, summary.mostRecent.author, when);
 }
 
 /** Title of the lens above a symbol, or undefined when its lines have no
@@ -246,7 +244,7 @@ export function formatSymbolLensTitle(
   summary: RangeSummary,
   nowUnixSeconds?: number,
 ): string | undefined {
-  if (!summary.mostRecent) return summary.hasUncommitted ? 'Uncommitted changes' : undefined;
+  if (!summary.mostRecent) return summary.hasUncommitted ? t('Uncommitted changes') : undefined;
   return `${summary.mostRecent.author}, ${relativeTime(summary.mostRecent.time, nowUnixSeconds)}`;
 }
 
@@ -254,8 +252,9 @@ export function formatSymbolLensTitle(
 export function formatLfsLensTitle(blame: FileBlame, nowUnixSeconds?: number): string | undefined {
   const last = lfsLastChange(blame);
   if (!last) return undefined;
-  return `LFS file · last changed by ${last.commit.author.name}, ${relativeTime(
-    last.commit.author.time,
-    nowUnixSeconds,
-  )}`;
+  return t(
+    'LFS file · last changed by {0}, {1}',
+    last.commit.author.name,
+    relativeTime(last.commit.author.time, nowUnixSeconds),
+  );
 }

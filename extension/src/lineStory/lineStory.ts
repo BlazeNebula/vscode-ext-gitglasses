@@ -15,6 +15,7 @@ import {
 import type { CommitDetails } from '@gitglasses/protocol';
 import { EngineClient } from '@gitglasses/rpc';
 import { errorMessage } from '../commands/ui';
+import { t } from '../system/l10n';
 import { DocumentBlameService } from '../annotations/documentBlame';
 import { isMethodAvailable } from '../engine/capabilityGate';
 import { IntegrationService } from '../integrations/integrationService';
@@ -90,7 +91,7 @@ class LineStoryPanel implements vscode.Disposable {
       this.adopt(
         vscode.window.createWebviewPanel(
           LINE_STORY_VIEW_TYPE,
-          'Line Story',
+          t('Line Story'),
           { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
           { enableScripts: true, localResourceRoots: [this.distRoot()] },
         ),
@@ -113,7 +114,7 @@ class LineStoryPanel implements vscode.Disposable {
     panel.webview.html = renderWebviewHtml(panel.webview, this.distRoot(), {
       script: 'lineStory.js',
       style: 'lineStory.css',
-      title: 'Line Story',
+      title: t('Line Story'),
     });
     this.panelDisposables.push(
       panel.webview.onDidReceiveMessage((message: LineStoryToHostMessage) =>
@@ -144,7 +145,11 @@ class LineStoryPanel implements vscode.Disposable {
     try {
       uri = vscode.Uri.parse(target.uri, true);
     } catch {
-      await this.post({ type: 'error', message: `Not a document: ${target.uri}`, state: target });
+      await this.post({
+        type: 'error',
+        message: t('Not a document: {0}', target.uri),
+        state: target,
+      });
       return undefined;
     }
     const file = vscode.workspace.asRelativePath(uri, false);
@@ -159,7 +164,7 @@ class LineStoryPanel implements vscode.Disposable {
       const message =
         error instanceof NoStory
           ? error.message
-          : `Could not read the story: ${errorMessage(error)}`;
+          : t('Could not read the story: {0}', errorMessage(error));
       if (!(error instanceof NoStory)) {
         this.deps.log(`line story: ${file}:${target.line} failed: ${errorMessage(error)}`);
       }
@@ -182,24 +187,27 @@ class LineStoryPanel implements vscode.Disposable {
     const document = await vscode.workspace.openTextDocument(uri);
     const file = vscode.workspace.asRelativePath(uri, false);
     if (target.line > document.lineCount) {
-      throw new NoStory(`${file} has no line ${target.line}.`);
+      throw new NoStory(t('{0} has no line {1}.', file, target.line));
     }
     if (!this.deps.blame.supports(document)) {
-      throw new NoStory(`GitGlasses has no blame for ${file}.`);
+      throw new NoStory(t('GitGlasses has no blame for {0}.', file));
     }
     const result = await this.deps.blame.blameDocument(document);
     if (result.kind === 'tooLarge') {
       throw new NoStory(
-        `${file} has more unsaved changes than blame holds; save it to read the line's story.`,
+        t("{0} has more unsaved changes than blame holds; save it to read the line's story.", file),
       );
     }
     if (result.kind !== 'blame') {
       throw new NoStory(
-        `${file} has no blame: it is outside a repository, not tracked yet, or could not be read.`,
+        t(
+          '{0} has no blame: it is outside a repository, not tracked yet, or could not be read.',
+          file,
+        ),
       );
     }
     const blame = storyBlameOf(result.blame, target.line);
-    if (!blame) throw new NoStory(`Blame does not reach line ${target.line} of ${file}.`);
+    if (!blame) throw new NoStory(t('Blame does not reach line {0} of {1}.', target.line, file));
     const { repoId, rootPath, relativePath } = result.target;
 
     const capabilities = engine.capabilities();
@@ -334,7 +342,7 @@ class LineStoryPanel implements vscode.Disposable {
       }
     } catch (error) {
       this.deps.log(`line story: ${message.type} failed: ${errorMessage(error)}`);
-      void vscode.window.showErrorMessage(`GitGlasses: ${errorMessage(error)}`);
+      void vscode.window.showErrorMessage(t('GitGlasses: {0}', errorMessage(error)));
     }
   }
 
@@ -397,7 +405,7 @@ export function registerLineStory(deps: LineStoryDeps): vscode.Disposable[] {
         const editor = vscode.window.activeTextEditor;
         if (!editor) {
           void vscode.window.showInformationMessage(
-            'GitGlasses: put the cursor on a line of a file to see its story.',
+            t('GitGlasses: put the cursor on a line of a file to see its story.'),
           );
           return undefined;
         }
@@ -408,7 +416,7 @@ export function registerLineStory(deps: LineStoryDeps): vscode.Disposable[] {
       } catch (error) {
         deps.log(`line story: showing ${args.uri}:${args.line} failed: ${errorMessage(error)}`);
         void vscode.window.showErrorMessage(
-          `GitGlasses: cannot show the line's story: ${errorMessage(error)}`,
+          t("GitGlasses: cannot show the line's story: {0}", errorMessage(error)),
         );
         return undefined;
       }

@@ -5,6 +5,7 @@ import type { MergeSkipReason, WorktreeEntry, WorktreeStatus } from '@gitglasses
 import { shortSha } from '@gitglasses/protocol/sha';
 import type { Confirmation } from '../commands/confirmations';
 import { relativeTime } from '../system/dates';
+import { t } from '../system/l10n';
 
 function stripTrailingSeparators(p: string): string {
   const stripped = p.replace(/[\\/]+$/, '');
@@ -24,10 +25,6 @@ export function defaultWorktreePath(repoRoot: string, ref: string): string {
   const name = worktreeLabel(repoRoot);
   const safeRef = ref.replace(/[^A-Za-z0-9._-]+/g, '-');
   return `../${name}-${safeRef}`;
-}
-
-function plural(count: number, one: string, many = `${one}s`): string {
-  return `${count} ${count === 1 ? one : many}`;
 }
 
 /** Why a merge check has no answer, for a tooltip. */
@@ -75,23 +72,29 @@ export function worktreeRowLabel(worktree: WorktreeEntry): string {
  */
 export function worktreeDescription(worktree: WorktreeEntry, status?: WorktreeStatus): string {
   const parts: string[] = [];
-  if (worktree.bare) parts.push('bare');
-  else if (!worktree.branch) parts.push(`detached@${shortSha(worktree.sha)}`);
-  if (worktree.current) parts.push('current');
-  if (hasNoCheckout(worktree)) parts.push('missing');
-  if (worktree.locked) parts.push('locked');
+  if (worktree.bare) parts.push(t('bare'));
+  else if (!worktree.branch) parts.push(t('detached@{0}', shortSha(worktree.sha)));
+  if (worktree.current) parts.push(t('current'));
+  if (hasNoCheckout(worktree)) parts.push(t('missing'));
+  if (worktree.locked) parts.push(t('locked'));
   if (status) {
-    if (status.dirty) parts.push(`${status.dirty} changed`);
+    if (status.dirty) parts.push(t('{0} changed', status.dirty));
     const base = status.base;
     if (base && isOnBase(worktree, status)) {
-      parts.push('base');
+      parts.push(t('base'));
     } else if (base) {
       parts.push(`↑${base.ahead} ↓${base.behind}`);
       // With nothing ahead there is nothing to merge, so no verdict either.
-      if (base.ahead > 0 && base.mergesCleanly === true) parts.push('merges cleanly');
+      if (base.ahead > 0 && base.mergesCleanly === true) parts.push(t('merges cleanly'));
       if (base.ahead > 0 && base.mergesCleanly === false) {
         const count = base.conflicts?.length ?? 0;
-        parts.push(count > 0 ? `conflicts in ${plural(count, 'file')}` : 'conflicts');
+        parts.push(
+          count > 0
+            ? count === 1
+              ? t('conflicts in {0} file', count)
+              : t('conflicts in {0} files', count)
+            : t('conflicts'),
+        );
       }
     }
     if (status.agent) parts.push(status.agent.name);
@@ -116,64 +119,74 @@ export function worktreeTooltip(
 ): string {
   const lines = [worktree.path];
   if (worktree.bare) {
-    lines.push('Bare repository');
+    lines.push(t('Bare repository'));
   } else if (worktree.branch) {
-    lines.push(`Branch: ${worktree.branch} at ${shortSha(worktree.sha)}`);
+    lines.push(t('Branch: {0} at {1}', worktree.branch, shortSha(worktree.sha)));
   } else {
-    lines.push(`Detached HEAD at ${shortSha(worktree.sha)}`);
+    lines.push(t('Detached HEAD at {0}', shortSha(worktree.sha)));
   }
   if (worktree.prunable) {
     lines.push(
       worktree.missing
-        ? 'The directory is gone; `git worktree prune` removes the entry.'
-        : 'The directory is no longer a worktree (its .git file is gone); `git worktree prune` removes the entry.',
+        ? t('The directory is gone; `git worktree prune` removes the entry.')
+        : t(
+            'The directory is no longer a worktree (its .git file is gone); `git worktree prune` removes the entry.',
+          ),
     );
   } else if (worktree.missing) {
     lines.push(
-      'The directory is missing; the lock keeps `git worktree prune` from removing the entry.',
+      t('The directory is missing; the lock keeps `git worktree prune` from removing the entry.'),
     );
   }
-  if (worktree.locked) lines.push('Locked against removal and pruning');
+  if (worktree.locked) lines.push(t('Locked against removal and pruning'));
   if (status?.agent) {
-    lines.push(`Agent: ${status.agent.name} (going by ${EVIDENCE[status.agent.evidence]})`);
+    lines.push(
+      t('Agent: {0} (going by {1})', status.agent.name, t(EVIDENCE[status.agent.evidence])),
+    );
   }
   if (status?.dirty !== undefined) {
     lines.push(
       status.dirty === 0
-        ? 'No uncommitted changes'
-        : `Uncommitted: ${plural(status.dirty, 'changed path')}`,
+        ? t('No uncommitted changes')
+        : status.dirty === 1
+          ? t('Uncommitted: {0} changed path', status.dirty)
+          : t('Uncommitted: {0} changed paths', status.dirty),
     );
   }
   if (status?.upstream) {
     const { ref, ahead, behind } = status.upstream;
-    lines.push(`Upstream ${ref}: ${ahead} ahead, ${behind} behind`);
+    lines.push(t('Upstream {0}: {1} ahead, {2} behind', ref, ahead, behind));
   }
   const base = status?.base;
   if (base && status && isOnBase(worktree, status)) {
-    lines.push(`Base for the comparisons: ${base.ref}`);
+    lines.push(t('Base for the comparisons: {0}', base.ref));
   } else if (base) {
-    lines.push(`Against ${base.ref}: ${base.ahead} ahead, ${base.behind} behind`);
+    lines.push(t('Against {0}: {1} ahead, {2} behind', base.ref, base.ahead, base.behind));
     if (base.ahead === 0) {
-      lines.push(`Nothing to merge into ${base.ref}`);
+      lines.push(t('Nothing to merge into {0}', base.ref));
     } else if (base.mergesCleanly === true) {
-      lines.push(`Merges cleanly into ${base.ref}`);
+      lines.push(t('Merges cleanly into {0}', base.ref));
     } else if (base.mergesCleanly === false) {
       const conflicts = base.conflicts ?? [];
       const shown = conflicts.slice(0, TOOLTIP_CONFLICTS).join(', ');
-      const more = conflicts.length > TOOLTIP_CONFLICTS ? ` and ${conflicts.length - TOOLTIP_CONFLICTS} more` : '';
+      const more = conflicts.length - TOOLTIP_CONFLICTS;
       lines.push(
         conflicts.length > 0
-          ? `Conflicts with ${base.ref} in ${shown}${more}`
-          : `Conflicts with ${base.ref}`,
+          ? more > 0
+            ? t('Conflicts with {0} in {1} and {2} more', base.ref, shown, more)
+            : t('Conflicts with {0} in {1}', base.ref, shown)
+          : t('Conflicts with {0}', base.ref),
       );
     } else {
-      lines.push(`Merge into ${base.ref}: ${MERGE_SKIPPED[base.mergeSkipped ?? 'failed']}`);
+      lines.push(
+        t('Merge into {0}: {1}', base.ref, t(MERGE_SKIPPED[base.mergeSkipped ?? 'failed'])),
+      );
     }
   }
   if (status?.lastActivity !== undefined) {
-    lines.push(`Last activity: ${relativeTime(status.lastActivity, options.nowSeconds)}`);
+    lines.push(t('Last activity: {0}', relativeTime(status.lastActivity, options.nowSeconds)));
   }
-  if (options.error) lines.push(`Status unavailable: ${options.error}`);
+  if (options.error) lines.push(t('Status unavailable: {0}', options.error));
   return lines.join('\n');
 }
 
@@ -185,38 +198,61 @@ export function confirmWorktreeAndBranchRemove(
 ): Confirmation {
   const label = worktreeLabel(worktree.path);
   const branch = worktree.branch;
-  const lines = [`Worktree: ${worktree.path}`];
+  const lines = [t('Worktree: {0}', worktree.path)];
   if (branch) {
     const base = status?.base;
     // The branch is deleted with -D, so say what that can lose; without a
     // base nothing was compared, and that is said too.
-    const unmerged = !base
-      ? ' (not compared with a base branch: commits on no other branch will be lost)'
-      : base.ahead > 0
-        ? ` (${plural(base.ahead, 'commit')} not on ${base.ref} will be lost)`
-        : '';
-    lines.push(`Branch: ${branch}${unmerged}`);
+    lines.push(
+      !base
+        ? t(
+            'Branch: {0} (not compared with a base branch: commits on no other branch will be lost)',
+            branch,
+          )
+        : base.ahead > 0
+          ? base.ahead === 1
+            ? t('Branch: {0} ({1} commit not on {2} will be lost)', branch, base.ahead, base.ref)
+            : t('Branch: {0} ({1} commits not on {2} will be lost)', branch, base.ahead, base.ref)
+          : t('Branch: {0}', branch),
+    );
   }
   if (status?.dirty) {
     lines.push(
-      `${plural(status.dirty, 'uncommitted change')} — you will be asked again before they are discarded.`,
+      status.dirty === 1
+        ? t(
+            '{0} uncommitted change — you will be asked again before they are discarded.',
+            status.dirty,
+          )
+        : t(
+            '{0} uncommitted changes — you will be asked again before they are discarded.',
+            status.dirty,
+          ),
     );
   }
   lines.push('', `git worktree remove ${worktree.path}`);
   if (branch) lines.push(`git branch -D ${branch}`);
   return {
     message: branch
-      ? `Remove worktree '${label}' and delete branch '${branch}'?`
-      : `Remove worktree '${label}'?`,
+      ? t("Remove worktree '{0}' and delete branch '{1}'?", label, branch)
+      : t("Remove worktree '{0}'?", label),
     detail: lines.join('\n'),
   };
 }
 
 /** The second question when the worktree has uncommitted changes. */
-export function confirmDiscardWorktreeChanges(worktree: WorktreeEntry, dirty: number): Confirmation {
+export function confirmDiscardWorktreeChanges(
+  worktree: WorktreeEntry,
+  dirty: number,
+): Confirmation {
   return {
-    message: `Discard ${plural(dirty, 'uncommitted change')} in '${worktreeLabel(worktree.path)}'?`,
-    detail: `git worktree remove --force ${worktree.path}\n\nModified and untracked files in the worktree are deleted and cannot be recovered.`,
+    message:
+      dirty === 1
+        ? t("Discard {0} uncommitted change in '{1}'?", dirty, worktreeLabel(worktree.path))
+        : t("Discard {0} uncommitted changes in '{1}'?", dirty, worktreeLabel(worktree.path)),
+    detail: t(
+      'git worktree remove --force {0}\n\nModified and untracked files in the worktree are deleted and cannot be recovered.',
+      worktree.path,
+    ),
   };
 }
 

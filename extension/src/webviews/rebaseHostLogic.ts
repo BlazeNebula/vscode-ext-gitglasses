@@ -1,3 +1,5 @@
+import { t } from '../system/l10n';
+
 // Pure decisions of the rebase editor host: whether the working tree needs
 // stashing, what to tell the user about it, and whether a plan being edited
 // still describes the branch. No vscode imports, so vitest covers it.
@@ -26,13 +28,13 @@ export function isDirty(status: WorkingTreeStatus): boolean {
 
 export function autoStashPrompt(status: WorkingTreeStatus): { message: string; detail: string } {
   const count = status.staged.length + status.unstaged.length;
+  const files = count === 1 ? t('{0} changed file', count) : t('{0} changed files', count);
   return {
-    message: 'You have uncommitted changes.',
-    detail:
-      `${count} changed file${count === 1 ? '' : 's'}. A rebase needs a clean working tree. ` +
-      'GitGlasses can stash the changes, rebase, and restore them afterwards ' +
-      '(git rebase --autostash). If they conflict with the rebased branch, they stay ' +
-      'in the stash.',
+    message: t('You have uncommitted changes.'),
+    detail: t(
+      '{0}. A rebase needs a clean working tree. GitGlasses can stash the changes, rebase, and restore them afterwards (git rebase --autostash). If they conflict with the rebased branch, they stay in the stash.',
+      files,
+    ),
   };
 }
 
@@ -45,28 +47,43 @@ export function staleReason(
   const reasons: string[] = [];
   if (preview.headSha !== session.headSha) {
     reasons.push(
-      `'${session.branch}' moved from ${session.headSha.slice(0, 7)} to ${preview.headSha.slice(0, 7)}`,
+      t(
+        "'{0}' moved from {1} to {2}",
+        session.branch,
+        session.headSha.slice(0, 7),
+        preview.headSha.slice(0, 7),
+      ),
     );
   }
   if (preview.upstreamSha !== session.upstreamSha) {
     reasons.push(
-      `${session.upstream} moved from ${session.upstreamSha.slice(0, 7)} to ${preview.upstreamSha.slice(0, 7)}`,
+      t(
+        '{0} moved from {1} to {2}',
+        session.upstream,
+        session.upstreamSha.slice(0, 7),
+        preview.upstreamSha.slice(0, 7),
+      ),
     );
   }
-  return reasons.length === 0 ? undefined : `${reasons.join('; ')} since this plan was made.`;
+  return reasons.length === 0 ? undefined : t('{0} since this plan was made.', reasons.join('; '));
 }
 
 /** What to tell the user when a rebase finished but git could not put the
  *  changes it stashed first back on top (it keeps them as stash@{0}).
  *  `conflicted` are the files the attempt left in conflict. */
 export function autoStashKeptWarning(conflicted: readonly string[]): string {
+  const stashName = 'stash@{0}';
   if (conflicted.length === 0) {
-    return 'GitGlasses: the rebase completed, but your uncommitted changes could not be restored. They are kept in stash@{0}; apply it when you are ready.';
+    return t(
+      'GitGlasses: the rebase completed, but your uncommitted changes could not be restored. They are kept in {0}; apply it when you are ready.',
+      stashName,
+    );
   }
   const shown = conflicted.slice(0, 3).join(', ');
-  const more = conflicted.length > 3 ? ` and ${conflicted.length - 3} more` : '';
-  return (
-    `GitGlasses: the rebase completed, but your uncommitted changes conflict with it ` +
-    `(${shown}${more}). Resolve the conflicts, then drop stash@{0}, which still holds the changes.`
+  const more = conflicted.length > 3 ? t(' and {0} more', conflicted.length - 3) : '';
+  return t(
+    'GitGlasses: the rebase completed, but your uncommitted changes conflict with it ({0}). Resolve the conflicts, then drop {1}, which still holds the changes.',
+    shown + more,
+    stashName,
   );
 }

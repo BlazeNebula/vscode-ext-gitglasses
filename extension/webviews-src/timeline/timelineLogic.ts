@@ -3,6 +3,8 @@
 // coloring, hit testing, and zoom/pan domain arithmetic. No DOM or vscode
 // imports so the unit tests run without a browser.
 
+import { t } from '../shared/i18n';
+
 export const DAY_MS = 24 * 60 * 60 * 1000;
 /** Zooming in stops once the visible domain covers a single day. */
 export const MIN_ZOOM_SPAN_MS = DAY_MS;
@@ -63,13 +65,17 @@ export interface TimeScale {
 export function timeToX(scale: TimeScale, timeMs: number): number {
   const span = scale.domain.end - scale.domain.start;
   if (span <= 0) return scale.rangeStart;
-  return scale.rangeStart + ((timeMs - scale.domain.start) / span) * (scale.rangeEnd - scale.rangeStart);
+  return (
+    scale.rangeStart + ((timeMs - scale.domain.start) / span) * (scale.rangeEnd - scale.rangeStart)
+  );
 }
 
 export function xToTime(scale: TimeScale, x: number): number {
   const range = scale.rangeEnd - scale.rangeStart;
   if (range <= 0) return scale.domain.start;
-  return scale.domain.start + ((x - scale.rangeStart) / range) * (scale.domain.end - scale.domain.start);
+  return (
+    scale.domain.start + ((x - scale.rangeStart) / range) * (scale.domain.end - scale.domain.start)
+  );
 }
 
 // --- Axis ticks -------------------------------------------------------------
@@ -233,13 +239,15 @@ export function assignAuthorLanes(
       laneByAuthor.set(key, othersIndex);
       othersChurn += total.churn;
     }
-    lanes.push({ label: 'Others', churn: othersChurn, others: true });
+    lanes.push({ label: t('Others'), churn: othersChurn, others: true });
   }
   return { lanes, laneByAuthor };
 }
 
 export function laneForEntry(assignment: LaneAssignment, entry: TimelineEntryLike): number {
-  return assignment.laneByAuthor.get(authorKey(entry.author)) ?? Math.max(0, assignment.lanes.length - 1);
+  return (
+    assignment.laneByAuthor.get(authorKey(entry.author)) ?? Math.max(0, assignment.lanes.length - 1)
+  );
 }
 
 // --- Lane labels ------------------------------------------------------------
@@ -299,7 +307,11 @@ export interface LabelHit {
 }
 
 /** Index of the label whose column and lane contain the point, or undefined. */
-export function hitTestLabels(labels: readonly LabelHit[], x: number, y: number): number | undefined {
+export function hitTestLabels(
+  labels: readonly LabelHit[],
+  x: number,
+  y: number,
+): number | undefined {
   if (x < 0) return undefined;
   const index = labels.findIndex((label) => x < label.right && y >= label.top && y < label.bottom);
   return index === -1 ? undefined : index;
@@ -372,7 +384,11 @@ export interface BubbleHit {
 
 /** Index of the nearest bubble whose center is within radius + HIT_SLOP_PX
  *  of the point, or undefined when nothing is close enough. */
-export function hitTestBubbles(bubbles: readonly BubbleHit[], x: number, y: number): number | undefined {
+export function hitTestBubbles(
+  bubbles: readonly BubbleHit[],
+  x: number,
+  y: number,
+): number | undefined {
   let best: number | undefined;
   let bestDistance = Infinity;
   for (let i = 0; i < bubbles.length; i++) {

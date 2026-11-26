@@ -2,6 +2,7 @@
 // server, and the ways to give it to other agents.
 
 import * as vscode from 'vscode';
+import { t } from '../system/l10n';
 import type { ViewNode } from '../views/viewBase';
 import { mcpStatusSummary } from './mcpStatusText';
 import type { McpStatus } from './mcpRegistration';
@@ -27,12 +28,14 @@ export function mcpHomeSection(status: McpStatus, gitRoots: readonly string[]): 
   const summary = mcpStatusSummary(status, gitRoots);
   const children: ViewNode[] = [
     line(summary.detail, summary.icon, summary.tooltip),
-    action('Add to Claude Code…', 'add', 'gitglasses.mcp.addToClaudeCode'),
-    action('Add to Codex…', 'add', 'gitglasses.mcp.addToCodex'),
-    action('Copy Config for Other Agents', 'copy', 'gitglasses.mcp.copyConfig'),
-    action('MCP Settings…', 'settings-gear', 'workbench.action.openSettings', ['gitglasses.mcp']),
+    action(t('Add to Claude Code…'), 'add', 'gitglasses.mcp.addToClaudeCode'),
+    action(t('Add to Codex…'), 'add', 'gitglasses.mcp.addToCodex'),
+    action(t('Copy Config for Other Agents'), 'copy', 'gitglasses.mcp.copyConfig'),
+    action(t('MCP Settings…'), 'settings-gear', 'workbench.action.openSettings', [
+      'gitglasses.mcp',
+    ]),
   ];
-  const section = new vscode.TreeItem('MCP Server', vscode.TreeItemCollapsibleState.Collapsed);
+  const section = new vscode.TreeItem(t('MCP Server'), vscode.TreeItemCollapsibleState.Collapsed);
   section.id = 'gitglasses.home.mcp';
   section.iconPath = new vscode.ThemeIcon('plug');
   section.description = summary.description;

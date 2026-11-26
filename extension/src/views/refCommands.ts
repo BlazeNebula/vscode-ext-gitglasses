@@ -33,6 +33,7 @@ import {
 } from './refActionsLogic';
 import { LogFn, reportGitError } from './errorReport';
 import * as refs from './refOperations';
+import { t } from '../system/l10n';
 
 export interface RefCommandDeps {
   engine: EngineClient;
@@ -97,7 +98,7 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
     right: Side,
   ): Promise<void> => {
     if (entries.length === 0) {
-      void vscode.window.showInformationMessage(`GitGlasses: ${title}: no differences.`);
+      void vscode.window.showInformationMessage(t('GitGlasses: {0}: no differences.', title));
       return;
     }
     const resources = entries.map((entry) => [
@@ -113,7 +114,7 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
     }
     const picked = await showPick(
       entries.map((entry) => ({ label: entry.path, entry })),
-      { title, placeholder: 'File to compare' },
+      { title, placeholder: t('File to compare') },
     );
     if (picked === 'back' || !picked) return;
     const { entry } = picked;
@@ -128,7 +129,7 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
   };
 
   const compareWithHead = (node?: unknown) =>
-    run('Compare', async () => {
+    run(t('Compare'), async () => {
       if (!isRefNode(node)) return;
       const revision = refRevision(node.ref);
       if (!revision) return;
@@ -147,7 +148,7 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
     });
 
   const compareWithWorkingTree = (node?: unknown) =>
-    run('Compare', async () => {
+    run(t('Compare'), async () => {
       if (!isRefNode(node)) return;
       const revision = refRevision(node.ref);
       if (!revision) return;
@@ -158,7 +159,7 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
       ]);
       await openComparison(
         node.repo,
-        `${refLabel(node.ref)} ↔ Working Tree`,
+        t('{0} ↔ Working Tree', refLabel(node.ref)),
         workingTreeCompareEntries(files, status),
         revision,
         WORKING_TREE,
@@ -175,7 +176,7 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
     const { remotes } = await engine.request('remote/list', { repoId: repo.repoId });
     const url = remotes.find((r) => r.name === remote)?.fetchUrl;
     if (!url) {
-      void vscode.window.showInformationMessage(`GitGlasses: remote '${remote}' has no URL.`);
+      void vscode.window.showInformationMessage(t("GitGlasses: remote '{0}' has no URL.", remote));
       return;
     }
     const entries = new Map<string, HostingEntry>(
@@ -193,12 +194,12 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
       return;
     }
     void vscode.window.showInformationMessage(
-      `GitGlasses: no known web page for ${remote} (${url}).`,
+      t('GitGlasses: no known web page for {0} ({1}).', remote, url),
     );
   };
 
   const openBranchOnRemote = (node?: unknown) =>
-    run('Open on remote', async () => {
+    run(t('Open on remote'), async () => {
       if (!isRefNode(node)) return;
       const { ref, repo } = node;
       if (ref.kind === 'remoteBranch') {
@@ -208,12 +209,12 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
       if (ref.kind !== 'branch') return;
       const tracked = ref.upstream && splitRemoteBranch(ref.upstream, await remoteNames(repo));
       if (!tracked) {
-        const message = `GitGlasses: '${ref.name}' is not on a remote yet.`;
+        const message = t("GitGlasses: '{0}' is not on a remote yet.", ref.name);
         if (!canOfferPublish(vscode.workspace.isTrusted, engine.capabilities())) {
           void vscode.window.showInformationMessage(message);
           return;
         }
-        const choice = await vscode.window.showInformationMessage(message, 'Publish Branch');
+        const choice = await vscode.window.showInformationMessage(message, t('Publish Branch'));
         if (choice) await vscode.commands.executeCommand('gitglasses.branch.push', node);
         return;
       }
@@ -223,13 +224,13 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
   // --- Branches --------------------------------------------------------------
 
   const checkoutBranch = (node?: unknown) =>
-    mutate('Switch branch', async () => {
+    mutate(t('Switch branch'), async () => {
       if (!isRefNode(node)) return;
       const { ref, repo } = node;
       if (!(await allowedDespiteConflicts(engine, repo.repoId, 'switch'))) return;
       if (ref.kind === 'branch') {
         await engine.request('mutate/switch', { repoId: repo.repoId, ref: ref.name });
-        setStatus(`Switched to '${ref.name}'`);
+        setStatus(t("Switched to '{0}'", ref.name));
         return;
       }
       if (ref.kind !== 'remoteBranch') return;
@@ -240,19 +241,23 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
       const existing = branches.find((branch) => branch.name === local);
       if (existing?.upstream === tracking) {
         await engine.request('mutate/switch', { repoId: repo.repoId, ref: local });
-        setStatus(`Switched to '${local}'`);
+        setStatus(t("Switched to '{0}'", local));
         return;
       }
       if (existing) {
         const name = await showInput({
-          title: `Switch to ${tracking}`,
-          prompt: `A local '${local}' already exists and does not track ${tracking}. Name for a new local branch that does:`,
+          title: t('Switch to {0}', tracking),
+          prompt: t(
+            "A local '{0}' already exists and does not track {1}. Name for a new local branch that does:",
+            local,
+            tracking,
+          ),
           value: `${ref.remote}-${ref.name}`,
           validate: (value) => {
             const trimmed = value.trim();
-            if (!trimmed) return 'Branch name is required';
+            if (!trimmed) return t('Branch name is required');
             return branches.some((branch) => branch.name === trimmed)
-              ? `'${trimmed}' already exists`
+              ? t("'{0}' already exists", trimmed)
               : undefined;
           },
         });
@@ -270,32 +275,32 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
         name: local,
         upstream: tracking,
       });
-      setStatus(`Switched to new branch '${local}' tracking ${tracking}`);
+      setStatus(t("Switched to new branch '{0}' tracking {1}", local, tracking));
     });
 
   const createBranch = (node?: unknown) =>
-    mutate('Create branch', async () => {
+    mutate(t('Create branch'), async () => {
       const repo = await repoOf(node);
       if (!repo) return;
       const startPoint = isRefNode(node) ? refRevision(node.ref) : undefined;
       const from = isRefNode(node) ? refLabel(node.ref) : 'HEAD';
       const name = await showInput({
-        title: `Create Branch from ${from}`,
-        prompt: 'Branch name',
+        title: t('Create Branch from {0}', from),
+        prompt: t('Branch name'),
         validate: (value) =>
           !value.trim()
-            ? 'Branch name is required'
+            ? t('Branch name is required')
             : /\s/.test(value.trim())
-              ? 'Branch names cannot contain spaces'
+              ? t('Branch names cannot contain spaces')
               : undefined,
       });
       if (name === 'back' || name === undefined) return;
       const picked = await showPick(
         [
-          { label: 'Create and Switch', checkout: true },
-          { label: 'Create Only', checkout: false },
+          { label: t('Create and Switch'), checkout: true },
+          { label: t('Create Only'), checkout: false },
         ],
-        { title: `Create Branch '${name.trim()}'`, placeholder: `From ${from}` },
+        { title: t("Create Branch '{0}'", name.trim()), placeholder: t('From {0}', from) },
       );
       if (picked === 'back' || !picked) return;
       await engine.request('mutate/branchCreate', {
@@ -304,23 +309,23 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
         startPoint,
         checkout: picked.checkout,
       });
-      setStatus(`Created branch '${name.trim()}'`);
+      setStatus(t("Created branch '{0}'", name.trim()));
     });
 
   const renameBranch = (node?: unknown) =>
-    mutate('Rename branch', async () => {
+    mutate(t('Rename branch'), async () => {
       if (!isRefNode(node) || node.ref.kind !== 'branch') return;
       await refs.renameBranch(deps, node.repo.repoId, node.ref.name);
     });
 
   const deleteBranch = (node?: unknown) =>
-    mutate('Delete branch', async () => {
+    mutate(t('Delete branch'), async () => {
       if (!isRefNode(node) || node.ref.kind !== 'branch') return;
       await refs.deleteBranch(deps, node.repo.repoId, node.ref.name);
     });
 
   const mergeIntoCurrent = (node?: unknown) =>
-    mutate('Merge', async () => {
+    mutate(t('Merge'), async () => {
       if (!isRefNode(node)) return;
       const revision = refRevision(node.ref);
       if (!revision) return;
@@ -331,48 +336,48 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
       if (!(await confirmDestructive(confirmMerge(label, into)))) return;
       const { conflicts } = await engine.request('mutate/merge', { repoId, ref: revision });
       if (conflicts) showConflictGuidance('Merge');
-      else setStatus(`Merged '${label}' into '${into}'`);
+      else setStatus(t("Merged '{0}' into '{1}'", label, into));
     });
 
   const rebaseCurrentOnto = (node?: unknown) =>
-    run('Rebase', async () => {
+    run(t('Rebase'), async () => {
       if (!isRefNode(node)) return;
       const revision = node.ref.kind === 'branch' ? node.ref.name : refRevision(node.ref);
       if (revision) await deps.openRebase(revision);
     });
 
   const pushBranch = (node?: unknown) =>
-    mutate('Push', async () => {
+    mutate(t('Push'), async () => {
       if (!isRefNode(node) || node.ref.kind !== 'branch') return;
       await refs.pushBranch(deps, node.repo.repoId, node.ref);
     });
 
   const setUpstream = (node?: unknown) =>
-    mutate('Set upstream', async () => {
+    mutate(t('Set upstream'), async () => {
       if (!isRefNode(node) || node.ref.kind !== 'branch') return;
       const { name, upstream } = node.ref;
       const { remotes } = await engine.request('refs/list', { repoId: node.repo.repoId });
       const candidates = remotes.flatMap((remote) =>
         remote.branches.map((branch) => `${remote.name}/${branch.name}`),
       );
-      const unset = { label: '$(close) Stop Tracking', description: upstream, value: undefined };
+      const unset = { label: t('$(close) Stop Tracking'), description: upstream, value: undefined };
       const items = [
         ...candidates.map((candidate) => ({
           label: candidate,
-          description: candidate === upstream ? '(current)' : undefined,
+          description: candidate === upstream ? t('(current)') : undefined,
           value: candidate as string | undefined,
         })),
         ...(upstream ? [unset] : []),
       ];
       if (items.length === 0) {
         void vscode.window.showInformationMessage(
-          'GitGlasses: no remote branches to track; fetch or publish first.',
+          t('GitGlasses: no remote branches to track; fetch or publish first.'),
         );
         return;
       }
       const picked = await showPick(items, {
-        title: `Upstream for '${name}'`,
-        placeholder: 'Remote branch to track',
+        title: t("Upstream for '{0}'", name),
+        placeholder: t('Remote branch to track'),
       });
       if (picked === 'back' || !picked) return;
       await engine.request('branch/setUpstream', {
@@ -380,13 +385,17 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
         name,
         upstream: picked.value,
       });
-      setStatus(picked.value ? `'${name}' now tracks ${picked.value}` : `'${name}' tracks nothing`);
+      setStatus(
+        picked.value
+          ? t("'{0}' now tracks {1}", name, picked.value)
+          : t("'{0}' tracks nothing", name),
+      );
     });
 
   // --- Tags ------------------------------------------------------------------
 
   const createTag = (node?: unknown) =>
-    mutate('Create tag', async () => {
+    mutate(t('Create tag'), async () => {
       const repo = await repoOf(node);
       if (!repo) return;
       const revision = isRefNode(node) ? refRevision(node.ref) : undefined;
@@ -398,19 +407,19 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
     });
 
   const deleteTag = (node?: unknown) =>
-    mutate('Delete tag', async () => {
+    mutate(t('Delete tag'), async () => {
       if (!isRefNode(node) || node.ref.kind !== 'tag') return;
       await refs.deleteTag(deps, node.repo.repoId, node.ref.name);
     });
 
   const pushTag = (node?: unknown, remove = false) =>
-    mutate(remove ? 'Delete remote tag' : 'Push tag', async () => {
+    mutate(remove ? t('Delete remote tag') : t('Push tag'), async () => {
       if (!isRefNode(node) || node.ref.kind !== 'tag') return;
       await refs.pushTag(deps, node.repo.repoId, node.ref.name, remove);
     });
 
   const checkoutTag = (node?: unknown) =>
-    mutate('Check out tag', async () => {
+    mutate(t('Check out tag'), async () => {
       if (!isRefNode(node) || node.ref.kind !== 'tag') return;
       if (!(await allowedDespiteConflicts(engine, node.repo.repoId, 'switch'))) return;
       await engine.request('mutate/switch', {
@@ -418,7 +427,10 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
         ref: `refs/tags/${node.ref.name}`,
       });
       void vscode.window.showInformationMessage(
-        `GitGlasses: checked out '${node.ref.name}'. HEAD is detached; create a branch to keep new commits.`,
+        t(
+          "GitGlasses: checked out '{0}'. HEAD is detached; create a branch to keep new commits.",
+          node.ref.name,
+        ),
       );
     });
 
@@ -430,13 +442,15 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
     const { entries } = await engine.request('stash/list', { repoId: node.repo.repoId });
     const entry = entries.find((candidate) => candidate.sha === node.sha);
     if (!entry) {
-      void vscode.window.showWarningMessage(`GitGlasses: ${refLabel(node.ref)} no longer exists.`);
+      void vscode.window.showWarningMessage(
+        t('GitGlasses: {0} no longer exists.', refLabel(node.ref)),
+      );
     }
     return entry?.index;
   };
 
   const applyStash = (node?: unknown, pop = false) =>
-    mutate(pop ? 'Stash pop' : 'Stash apply', async () => {
+    mutate(pop ? t('Stash pop') : t('Stash apply'), async () => {
       if (!isRefNode(node) || node.ref.kind !== 'stash') return;
       const repoId = node.repo.repoId;
       if (!(await allowedDespiteConflicts(engine, repoId, 'stash'))) return;
@@ -444,21 +458,21 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
       if (index === undefined) return;
       const { conflicts } = await engine.request('stash/apply', { repoId, index, pop });
       if (conflicts) showConflictGuidance(pop ? 'Stash pop' : 'Stash apply');
-      else setStatus(`${pop ? 'Popped' : 'Applied'} stash@{${index}}`);
+      else setStatus(pop ? t('Popped stash@{0}', index) : t('Applied stash@{0}', index));
     });
 
   const dropStash = (node?: unknown) =>
-    mutate('Stash drop', async () => {
+    mutate(t('Stash drop'), async () => {
       if (!isRefNode(node) || node.ref.kind !== 'stash') return;
       const index = await currentStashIndex(node);
       if (index === undefined) return;
       if (!(await confirmDestructive(confirmStashDrop(index, node.ref.message)))) return;
       await engine.request('stash/drop', { repoId: node.repo.repoId, index });
-      setStatus(`Dropped stash@{${index}}`);
+      setStatus(t('Dropped stash@{0}', index));
     });
 
   const showStash = (node?: unknown) =>
-    run('Show stash', async () => {
+    run(t('Show stash'), async () => {
       if (!isRefNode(node) || node.ref.kind !== 'stash' || !node.sha) return;
       const repoId = node.repo.repoId;
       const stashSha = node.sha;
@@ -499,7 +513,7 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
     });
 
   const createStash = (includeUntracked: boolean) =>
-    mutate('Stash', async () => {
+    mutate(t('Stash'), async () => {
       const repo = await requireRepo(deps.repos);
       if (!repo) return;
       if (!(await allowedDespiteConflicts(engine, repo.repoId, 'stash'))) return;
@@ -511,14 +525,14 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
       if (changed === 0) {
         void vscode.window.showInformationMessage(
           includeUntracked || status.untracked.length === 0
-            ? 'GitGlasses: no local changes to stash.'
-            : 'GitGlasses: only untracked files changed; use Stash Including Untracked.',
+            ? t('GitGlasses: no local changes to stash.')
+            : t('GitGlasses: only untracked files changed; use Stash Including Untracked.'),
         );
         return;
       }
       const message = await showInput({
-        title: includeUntracked ? 'Stash Including Untracked Files' : 'Stash Changes',
-        prompt: 'Stash message (optional)',
+        title: includeUntracked ? t('Stash Including Untracked Files') : t('Stash Changes'),
+        prompt: t('Stash message (optional)'),
       });
       if (message === 'back' || message === undefined) return;
       await engine.request('stash/push', {
@@ -526,51 +540,55 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
         message: message.trim() || undefined,
         includeUntracked: includeUntracked || undefined,
       });
-      setStatus('Stashed changes');
+      setStatus(t('Stashed changes'));
     });
 
   // --- Remotes ---------------------------------------------------------------
 
   const fetchRemote = (node?: unknown, prune = false) =>
-    mutate(prune ? 'Fetch and prune' : 'Fetch', async () => {
+    mutate(prune ? t('Fetch and prune') : t('Fetch'), async () => {
       const repo = await repoOf(node);
       if (!repo) return;
       const remotes =
         isRefNode(node) && node.ref.kind === 'remote' ? [node.ref.name] : await remoteNames(repo);
       if (remotes.length === 0) {
-        void vscode.window.showInformationMessage('GitGlasses: this repository has no remotes.');
+        void vscode.window.showInformationMessage(t('GitGlasses: this repository has no remotes.'));
         return;
       }
-      await refs.withProgress(`Fetching ${remotes.join(', ')}…`, async (token) => {
+      await refs.withProgress(t('Fetching {0}…', remotes.join(', ')), async (token) => {
         for (const remote of remotes) {
           if (token.isCancellationRequested) return;
           await engine.request('mutate/fetch', { repoId: repo.repoId, remote, prune }, token);
         }
       });
-      setStatus(`Fetched ${remotes.join(', ')}${prune ? ' (pruned)' : ''}`);
+      setStatus(
+        prune
+          ? t('Fetched {0} (pruned)', remotes.join(', '))
+          : t('Fetched {0}', remotes.join(', ')),
+      );
     });
 
   const addRemote = () =>
-    mutate('Add remote', async () => {
+    mutate(t('Add remote'), async () => {
       const repo = await requireRepo(deps.repos);
       if (!repo) return;
       const existing = await remoteNames(repo);
       const name = await showInput({
-        title: 'Add Remote',
-        prompt: 'Remote name',
+        title: t('Add Remote'),
+        prompt: t('Remote name'),
         value: existing.includes('origin') ? 'upstream' : 'origin',
         validate: (value) =>
           !value.trim()
-            ? 'Remote name is required'
+            ? t('Remote name is required')
             : existing.includes(value.trim())
-              ? `'${value.trim()}' already exists`
+              ? t("'{0}' already exists", value.trim())
               : undefined,
       });
       if (name === 'back' || name === undefined) return;
       const url = await showInput({
-        title: `Add Remote '${name.trim()}'`,
-        prompt: 'URL (https://… or git@host:owner/repo.git)',
-        validate: (value) => (value.trim() ? undefined : 'URL is required'),
+        title: t("Add Remote '{0}'", name.trim()),
+        prompt: t('URL (https://… or git@host:owner/repo.git)'),
+        validate: (value) => (value.trim() ? undefined : t('URL is required')),
       });
       if (url === 'back' || url === undefined) return;
       await engine.request('remote/add', {
@@ -578,25 +596,25 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
         name: name.trim(),
         url: url.trim(),
       });
-      setStatus(`Added remote '${name.trim()}'`);
+      setStatus(t("Added remote '{0}'", name.trim()));
       deps.refresh();
       // A new remote shows nothing until it is fetched.
-      await refs.withProgress(`Fetching ${name.trim()}…`, (token) =>
+      await refs.withProgress(t('Fetching {0}…', name.trim()), (token) =>
         engine.request('mutate/fetch', { repoId: repo.repoId, remote: name.trim() }, token),
       );
     });
 
   const removeRemote = (node?: unknown) =>
-    mutate('Remove remote', async () => {
+    mutate(t('Remove remote'), async () => {
       if (!isRefNode(node) || node.ref.kind !== 'remote') return;
       const { name } = node.ref;
       if (!(await confirmDestructive(confirmRemoteRemove(name)))) return;
       await engine.request('remote/remove', { repoId: node.repo.repoId, name });
-      setStatus(`Removed remote '${name}'`);
+      setStatus(t("Removed remote '{0}'", name));
     });
 
   const openRemoteOnHost = (node?: unknown) =>
-    run('Open on remote', async () => {
+    run(t('Open on remote'), async () => {
       if (!isRefNode(node) || node.ref.kind !== 'remote') return;
       await openRemoteTarget(node.repo, node.ref.name, { kind: 'repo' });
     });
@@ -605,7 +623,7 @@ export function registerRefCommands(deps: RefCommandDeps): vscode.Disposable[] {
     if (!isRefNode(node)) return;
     const label = refLabel(node.ref);
     await vscode.env.clipboard.writeText(label);
-    setStatus(`Copied ${label}`);
+    setStatus(t('Copied {0}', label));
   };
 
   const command = (id: string, handler: (node?: unknown) => unknown) =>

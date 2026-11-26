@@ -6,6 +6,7 @@
 
 import './details.css';
 import { shortSha } from '@gitglasses/protocol/sha';
+import { t } from '../shared/i18n';
 import type {
   CommitFileChange,
   DetailsToHostMessage,
@@ -78,7 +79,7 @@ export function renderDetails(
 ): void {
   container.replaceChildren();
   if (!view) {
-    container.append(el('div', 'details-empty', 'Loading…'));
+    container.append(el('div', 'details-empty', t('Loading…')));
     return;
   }
   switch (view.kind) {
@@ -107,7 +108,7 @@ function header(subject: string, options: DetailsOptions, ...actions: HTMLElemen
   const tools = el('div', 'details-tools');
   tools.append(...actions);
   if (options.onClose) {
-    tools.append(button('✕', 'details-icon', options.onClose, 'Close Details (Escape)'));
+    tools.append(button('✕', 'details-icon', options.onClose, t('Close Details (Escape)')));
   }
   bar.append(title, tools);
   return bar;
@@ -117,12 +118,12 @@ function header(subject: string, options: DetailsOptions, ...actions: HTMLElemen
  *  names one, a link to the agent session for the user to open. */
 function provenanceValue(mark: ProvenanceMark): Node[] {
   const label = el('strong', undefined, mark.label);
-  const via = el('span', 'details-muted', ` (declared via ${mark.via})`);
+  const via = el('span', 'details-muted', ` ${t('(declared via {0})', mark.via)}`);
   const value = el('span', 'details-provenance');
   value.title = mark.lines.join('\n');
   value.append(label, via);
   if (mark.sessionUrl && /^https?:\/\//i.test(mark.sessionUrl)) {
-    const link = el('a', 'details-link', 'session link');
+    const link = el('a', 'details-link', t('session link'));
     link.href = mark.sessionUrl;
     link.title = mark.sessionUrl;
     value.append(' · ', link);
@@ -135,7 +136,7 @@ function copyButton(text: string, label: string, options: DetailsOptions): HTMLB
     label,
     'details-link',
     () => options.post({ type: 'copy', text, label }),
-    `Copy ${text}`,
+    t('Copy {0}', text),
   );
 }
 
@@ -148,19 +149,19 @@ function renderCommit(
   const actions: HTMLElement[] = [];
   if (view.stash && options.onAction && options.canMutate) {
     actions.push(
-      button('Apply', 'details-button', () => options.onAction?.('stashApply', d.sha)),
-      button('Pop', 'details-button', () => options.onAction?.('stashPop', d.sha)),
-      button('Drop…', 'details-button', () => options.onAction?.('stashDrop', d.sha)),
+      button(t('Apply'), 'details-button', () => options.onAction?.('stashApply', d.sha)),
+      button(t('Pop'), 'details-button', () => options.onAction?.('stashPop', d.sha)),
+      button(t('Drop…'), 'details-button', () => options.onAction?.('stashDrop', d.sha)),
     );
   }
   if (d.files.length > 0) {
     actions.push(
-      button('Open All Changes', 'details-button', () =>
+      button(t('Open All Changes'), 'details-button', () =>
         options.post({ type: 'openChanges', target: { kind: 'commit', sha: d.sha } }),
       ),
     );
   }
-  container.append(header(d.subject || '(no message)', options, ...actions));
+  container.append(header(d.subject || t('(no message)'), options, ...actions));
 
   const body = el('div', 'details-body');
   const info = el('div', 'details-info');
@@ -180,7 +181,7 @@ function renderCommit(
     meta.append(el('dt', undefined, label), dd);
   };
   const commitValue = el('span', 'details-mono', d.sha);
-  row('Commit', commitValue, ' ', copyButton(d.sha, 'Copy', options));
+  row(t('Commit'), commitValue, ' ', copyButton(d.sha, t('Copy'), options));
   if (d.parents.length > 0) {
     const parents: Node[] = [];
     d.parents.forEach((parent, i) => {
@@ -188,24 +189,24 @@ function renderCommit(
       const link = button(shortSha(parent), 'details-link details-mono', () =>
         options.post({ type: 'showCommit', sha: parent }),
       );
-      link.title = `Show ${parent}`;
+      link.title = t('Show {0}', parent);
       parents.push(link);
     });
-    row(d.parents.length > 1 ? 'Parents' : 'Parent', ...parents);
+    row(d.parents.length > 1 ? t('Parents') : t('Parent'), ...parents);
   }
   const author = el('span', undefined, signatureLine(d.author));
   const authored = el('span', 'details-muted', ` · ${relativeTime(d.author.time)}`);
   authored.title = absoluteDate(d.author.time);
-  row('Author', author, authored);
+  row(t('Author'), author, authored);
   if (d.committer.name !== d.author.name || d.committer.email !== d.author.email) {
-    row('Committer', signatureLine(d.committer));
+    row(t('Committer'), signatureLine(d.committer));
   }
   if (d.committer.time !== d.author.time) {
     const committed = el('span', undefined, relativeTime(d.committer.time));
     committed.title = absoluteDate(d.committer.time);
-    row('Committed', committed);
+    row(t('Committed'), committed);
   }
-  if (view.provenance) row('Provenance', ...provenanceValue(view.provenance));
+  if (view.provenance) row(t('Provenance'), ...provenanceValue(view.provenance));
   info.append(meta);
 
   // The trailers are listed below, so the message leaves them out.
@@ -229,14 +230,14 @@ function renderCommit(
   const summary = changeSummary(d.files, d.stats.files);
   const filesPane = el('div', 'details-files');
   filesPane.append(
-    filesHeading(summary, d.parents.length > 1 ? 'against the first parent' : undefined),
+    filesHeading(summary, d.parents.length > 1 ? t('against the first parent') : undefined),
   );
   if (d.truncated) {
     filesPane.append(
       el(
         'div',
         'details-muted details-note',
-        `Showing the first ${d.files.length} of ${d.stats.files} files.`,
+        t('Showing the first {0} of {1} files.', d.files.length, d.stats.files),
       ),
     );
   }
@@ -253,7 +254,7 @@ function renderCompare(
   const actions: HTMLElement[] = [];
   if (view.files.length > 0) {
     actions.push(
-      button('Open All Changes', 'details-button', () =>
+      button(t('Open All Changes'), 'details-button', () =>
         options.post({
           type: 'openChanges',
           target: { kind: 'compare', base: view.base.sha, head: view.head.sha },
@@ -263,7 +264,7 @@ function renderCompare(
   }
   container.append(
     header(
-      `Comparing ${shortSha(view.base.sha)} … ${shortSha(view.head.sha)}`,
+      t('Comparing {0} … {1}', shortSha(view.base.sha), shortSha(view.head.sha)),
       options,
       ...actions,
     ),
@@ -272,8 +273,8 @@ function renderCompare(
   const info = el('div', 'details-info');
   const meta = el('dl', 'details-meta');
   for (const [label, side] of [
-    ['From', view.base],
-    ['To', view.head],
+    [t('From'), view.base],
+    [t('To'), view.head],
   ] as const) {
     const dd = el('dd');
     const link = button(shortSha(side.sha), 'details-link details-mono', () =>
@@ -310,22 +311,22 @@ function renderWip(
   const actions: HTMLElement[] = [];
   if (options.onAction) {
     actions.push(
-      button('Open Source Control', 'details-button', () => options.onAction?.('openScm')),
+      button(t('Open Source Control'), 'details-button', () => options.onAction?.('openScm')),
     );
     if (options.canMutate) {
-      actions.push(button('Stash…', 'details-button', () => options.onAction?.('stashChanges')));
+      actions.push(button(t('Stash…'), 'details-button', () => options.onAction?.('stashChanges')));
     }
   }
-  container.append(header('Uncommitted Changes', options, ...actions));
+  container.append(header(t('Uncommitted Changes'), options, ...actions));
   const body = el('div', 'details-body details-body-single');
   const filesPane = el('div', 'details-files');
   const groups = wipFileEntries(view);
   if (groups.length === 0) {
-    filesPane.append(el('div', 'details-empty', 'No changes.'));
+    filesPane.append(el('div', 'details-empty', t('No changes.')));
   }
   for (const group of groups) {
     filesPane.append(
-      el('div', 'details-files-heading', `${group.title} (${group.entries.length})`),
+      el('div', 'details-files-heading', t('{0} ({1})', group.title, group.entries.length)),
     );
     filesPane.append(
       fileList(group.entries, (entry) => {
@@ -379,7 +380,7 @@ function fileList(entries: FileEntry[], open: (entry: FileEntry) => void): HTMLE
     const label = el('span', 'file-name', name);
     const where = el('span', 'file-dir', entry.origPath ? `${entry.origPath} →` : dir);
     const stats = el('span', 'file-stats');
-    if (entry.binary) stats.append(el('span', 'details-muted', 'binary'));
+    if (entry.binary) stats.append(el('span', 'details-muted', t('binary')));
     else if (entry.additions !== undefined) {
       stats.append(
         el('span', 'stat-add', `+${entry.additions}`),

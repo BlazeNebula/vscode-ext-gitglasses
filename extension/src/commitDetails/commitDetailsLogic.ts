@@ -3,6 +3,7 @@
 // show, the editor titles, and how a host reports a command it lacks.
 
 import type { CommitFileChange, FileChange } from '@gitglasses/protocol';
+import { t } from '../system/l10n';
 
 /** One side of a file diff: the path at a revision. */
 export interface ChangeSide {
@@ -59,7 +60,7 @@ export function diffTitle(
 
 /** Title of the multi-file diff editor for a commit or comparison. */
 export function changeTitle(label: string): string {
-  return `Changes in ${label}`;
+  return t('Changes in {0}', label);
 }
 
 /** Whether `error` is a host's refusal to run `command` because nothing

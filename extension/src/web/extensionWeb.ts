@@ -13,11 +13,9 @@
 
 import * as vscode from 'vscode';
 import { EngineClient } from '@gitglasses/rpc';
-import {
-  createWasmTransportFactory,
-  WasmEngineModule,
-} from '../engine/wasmTransport';
+import { createWasmTransportFactory, WasmEngineModule } from '../engine/wasmTransport';
 import { createCore, createMethodNotSupportedNotifier } from '../core';
+import { t, useVscodeL10n } from '../system/l10n';
 import {
   MemfsBridge,
   MemfsWriter,
@@ -106,9 +104,8 @@ export interface WebExtensionApi {
   mode: 'wasm' | 'dormant';
 }
 
-export async function activate(
-  context: vscode.ExtensionContext,
-): Promise<WebExtensionApi> {
+export async function activate(context: vscode.ExtensionContext): Promise<WebExtensionApi> {
+  useVscodeL10n(vscode.l10n);
   const output = vscode.window.createOutputChannel('GitGlasses');
   context.subscriptions.push(output);
   const log = (line: string): void => {
@@ -128,9 +125,8 @@ export async function activate(
   }
 
   const maxRepoBytes =
-    vscode.workspace
-      .getConfiguration('gitglasses')
-      .get<number>('web.maxRepoBytes') ?? DEFAULT_MAX_REPO_BYTES;
+    vscode.workspace.getConfiguration('gitglasses').get<number>('web.maxRepoBytes') ??
+    DEFAULT_MAX_REPO_BYTES;
   const bridge = new MemfsBridge(workspaceSourceFs(folder.uri), {
     maxTotalBytes: maxRepoBytes,
     mountPath: DEFAULT_MOUNT_PATH,
@@ -140,11 +136,11 @@ export async function activate(
     log(`web: no .git directory in ${folder.uri.toString()}; staying dormant`);
     if (!context.globalState.get<boolean>(NO_GIT_NOTICE_KEY)) {
       void context.globalState.update(NO_GIT_NOTICE_KEY, true);
-      void vscode.window.showInformationMessage(
+      const notice =
         'GitGlasses on the web needs a repository with a .git folder ' +
-          '(e.g. a local folder opened in the browser). Rich support for ' +
-          'virtual GitHub repos is not yet implemented.',
-      );
+        '(e.g. a local folder opened in the browser). Rich support for ' +
+        'virtual GitHub repos is not yet implemented.';
+      void vscode.window.showInformationMessage(t(notice));
     }
     return { capabilities: () => undefined, mode: 'dormant' };
   }
@@ -236,29 +232,32 @@ export async function activate(
 
   const notOnWeb = (what: string) => (): void => {
     void vscode.window.showInformationMessage(
-      `GitGlasses: ${what} is not available in the web version yet.`,
+      t('GitGlasses: {0} is not available in the web version yet.', t(what)),
     );
   };
 
   context.subscriptions.push(
     // Patch envelopes need node:crypto; contributed commands still resolve.
-    vscode.commands.registerCommand('gitglasses.createPatch', notOnWeb('creating patches')),
-    vscode.commands.registerCommand('gitglasses.applyPatch', notOnWeb('applying patches')),
+    vscode.commands.registerCommand('gitglasses.createPatch', notOnWeb(t('creating patches'))),
+    vscode.commands.registerCommand('gitglasses.applyPatch', notOnWeb(t('applying patches'))),
     // Remote detection reads .git/config through node:fs, which the web shim
     // rejects, so these resolve no forge here. package.json contributes them
     // unconditionally (editor context menu, walkthrough), so they still need
     // a handler.
-    vscode.commands.registerCommand('gitglasses.openOnRemote', notOnWeb('opening files on the remote')),
-    vscode.commands.registerCommand('gitglasses.copyRemoteUrl', notOnWeb('copying remote URLs')),
+    vscode.commands.registerCommand(
+      'gitglasses.openOnRemote',
+      notOnWeb(t('opening files on the remote')),
+    ),
+    vscode.commands.registerCommand('gitglasses.copyRemoteUrl', notOnWeb(t('copying remote URLs'))),
     vscode.commands.registerCommand(
       'gitglasses.openCommitOnRemote',
-      notOnWeb('opening commits on the remote'),
+      notOnWeb(t('opening commits on the remote')),
     ),
     // Staging reaches the MEMFS mirror only, never the real repository.
-    vscode.commands.registerCommand('gitglasses.stageSelectedHunks', notOnWeb('staging hunks')),
+    vscode.commands.registerCommand('gitglasses.stageSelectedHunks', notOnWeb(t('staging hunks'))),
     vscode.commands.registerCommand(
       'gitglasses.unstageSelectedHunks',
-      notOnWeb('unstaging hunks'),
+      notOnWeb(t('unstaging hunks')),
     ),
   );
 
@@ -272,10 +271,10 @@ export async function activate(
   } catch (error) {
     if (error instanceof RepoTooLargeError) {
       log(`engine failed to start: ${error.message}`);
-      void vscode.window.showErrorMessage(`GitGlasses: ${error.message}`);
+      void vscode.window.showErrorMessage(t('GitGlasses: {0}', error.message));
     } else {
       log(`engine failed to start: ${String(error)}`);
-      void vscode.window.showErrorMessage('GitGlasses: engine failed to start; see output.');
+      void vscode.window.showErrorMessage(t('GitGlasses: engine failed to start; see output.'));
     }
   }
 

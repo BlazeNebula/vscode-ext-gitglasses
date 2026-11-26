@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { t } from '../system/l10n';
 import { credentialSpec } from './integrationSettings';
 
 // Per-provider credential management. GitHub.com goes through VS Code's
@@ -115,7 +116,9 @@ export class AuthManager implements vscode.Disposable {
       // Sessions from the built-in GitHub provider are managed by VS Code's
       // Accounts menu; nothing is stored on our side.
       void vscode.window.showInformationMessage(
-        'GitGlasses: GitHub sign-in is managed by VS Code — remove access from the Accounts menu.',
+        t(
+          'GitGlasses: GitHub sign-in is managed by VS Code — remove access from the Accounts menu.',
+        ),
       );
       return;
     }

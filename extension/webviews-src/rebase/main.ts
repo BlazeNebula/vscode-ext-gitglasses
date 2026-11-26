@@ -26,6 +26,7 @@ import {
   validate,
 } from './rebaseLogic';
 import { shortSha } from '@gitglasses/protocol/sha';
+import { t } from '../shared/i18n';
 
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
 
@@ -35,21 +36,25 @@ const post = (message: WebviewToHostMessage): void => vscode.postMessage(message
 document.body.innerHTML = `
   <div id="app">
     <header>
-      <h1>Interactive Rebase</h1>
+      <h1>${t('Interactive Rebase')}</h1>
       <div id="upstream"></div>
     </header>
     <div id="notices"></div>
     <div id="banner"></div>
     <section id="editor">
       <div id="toolbar">
-        <span id="hint">Older commits apply first (top to bottom). Drag rows, or focus one and press Alt+↑/↓ to move it; P R E S F D set its action.</span>
-        <button id="autosquash" hidden title="Move fixup!/squash! commits under the commits they name">Autosquash</button>
+        <span id="hint">${t(
+          'Older commits apply first (top to bottom). Drag rows, or focus one and press Alt+↑/↓ to move it; P R E S F D set its action.',
+        )}</span>
+        <button id="autosquash" hidden title="${t(
+          'Move fixup!/squash! commits under the commits they name',
+        )}">${t('Autosquash')}</button>
       </div>
-      <div id="list" role="list" aria-label="Rebase plan"></div>
+      <div id="list" role="list" aria-label="${t('Rebase plan')}"></div>
       <div id="validation" role="alert"></div>
       <footer>
-        <button id="start" class="primary">Start Rebase</button>
-        <button id="cancel">Cancel</button>
+        <button id="start" class="primary">${t('Start Rebase')}</button>
+        <button id="cancel">${t('Cancel')}</button>
       </footer>
     </section>
     <section id="paused" hidden></section>
@@ -129,7 +134,14 @@ function showIndicatorAt(slot: number): void {
 }
 
 function rowLabel(entry: PlanEntry, index: number): string {
-  return `${index + 1} of ${plan.length}: ${entry.action} ${shortSha(entry.sha)} ${entry.summary}`;
+  return t(
+    '{0} of {1}: {2} {3} {4}',
+    index + 1,
+    plan.length,
+    entry.action,
+    shortSha(entry.sha),
+    entry.summary,
+  );
 }
 
 function changeAction(index: number, action: PlanAction): void {
@@ -146,7 +158,7 @@ function moveRow(index: number, to: number): void {
   plan = move(plan, index, to);
   focusIndex = to;
   render();
-  announce(`Moved ${plan[to].summary} to position ${to + 1} of ${plan.length}`);
+  announce(t('Moved {0} to position {1} of {2}', plan[to].summary, to + 1, plan.length));
 }
 
 function renderRow(entry: PlanEntry, index: number): HTMLElement {
@@ -160,7 +172,7 @@ function renderRow(entry: PlanEntry, index: number): HTMLElement {
   const handle = document.createElement('span');
   handle.className = 'handle';
   handle.textContent = '⠿';
-  handle.title = 'Drag to reorder';
+  handle.title = t('Drag to reorder');
   handle.setAttribute('aria-hidden', 'true');
   // Dragging starts from the handle only, so text/textarea selection inside
   // the row keeps working.
@@ -174,16 +186,16 @@ function renderRow(entry: PlanEntry, index: number): HTMLElement {
   shaEl.title = entry.sha;
 
   const select = document.createElement('select');
-  select.setAttribute('aria-label', `Action for ${shortSha(entry.sha)}`);
+  select.setAttribute('aria-label', t('Action for {0}', shortSha(entry.sha)));
   for (const action of PLAN_ACTIONS) {
     const option = document.createElement('option');
     option.value = action;
     option.textContent = action;
-    option.title = ACTION_DESCRIPTIONS[action];
+    option.title = t(ACTION_DESCRIPTIONS[action]);
     select.append(option);
   }
   select.value = entry.action;
-  select.title = ACTION_DESCRIPTIONS[entry.action];
+  select.title = t(ACTION_DESCRIPTIONS[entry.action]);
   select.disabled = busy;
   select.addEventListener('change', () => changeAction(index, select.value as PlanAction));
 
@@ -198,9 +210,9 @@ function renderRow(entry: PlanEntry, index: number): HTMLElement {
     const textarea = document.createElement('textarea');
     textarea.placeholder =
       entry.action === 'reword'
-        ? 'New commit message'
-        : "Message for the combined commit; leave empty to keep git's combined message";
-    textarea.setAttribute('aria-label', `Message for ${shortSha(entry.sha)}`);
+        ? t('New commit message')
+        : t("Message for the combined commit; leave empty to keep git's combined message");
+    textarea.setAttribute('aria-label', t('Message for {0}', shortSha(entry.sha)));
     textarea.value = entry.message;
     textarea.disabled = busy;
     // Tall enough for the whole message, up to a point.
@@ -235,7 +247,7 @@ function renderRow(entry: PlanEntry, index: number): HTMLElement {
       event.preventDefault();
       focusIndex = index;
       changeAction(index, action);
-      announce(`${shortSha(entry.sha)} set to ${action}`);
+      announce(t('{0} set to {1}', shortSha(entry.sha), action));
     }
   });
 
@@ -276,24 +288,42 @@ function renderPaused(state: RebasePaused): void {
   const heading = document.createElement('h2');
   heading.textContent =
     state.step !== undefined && state.total !== undefined
-      ? `Rebase paused at step ${state.step} of ${state.total}`
-      : 'Rebase paused';
+      ? t('Rebase paused at step {0} of {1}', state.step, state.total)
+      : t('Rebase paused');
 
   const explanation = document.createElement('p');
-  const endings = 'Skip leaves this commit out; Abort puts the branch back as it was.';
+  const endings = t('Skip leaves this commit out; Abort puts the branch back as it was.');
   if (state.conflicted.length > 0) {
-    explanation.textContent = `${state.conflicted.length} file${
-      state.conflicted.length === 1 ? ' has' : 's have'
-    } conflicts. Open each one, resolve it and mark it resolved, then Continue. ${endings}`;
-  } else if (state.error) {
-    explanation.textContent = `git stopped with the error below. Fix the cause, then Continue. ${endings}`;
-  } else if (state.reason === 'conflicts') {
-    explanation.textContent = `All conflicts are resolved. Continue commits the resolution and goes on with the rebase. ${endings}`;
-  } else if (state.reason === 'stopped') {
     explanation.textContent =
-      'git stopped here as planned. Amend the commit or add commits, then Continue.';
+      state.conflicted.length === 1
+        ? t(
+            '1 file has conflicts. Open it, resolve it and mark it resolved, then Continue. {0}',
+            endings,
+          )
+        : t(
+            '{0} files have conflicts. Open each one, resolve it and mark it resolved, then Continue. {1}',
+            state.conflicted.length,
+            endings,
+          );
+  } else if (state.error) {
+    explanation.textContent = t(
+      'git stopped with the error below. Fix the cause, then Continue. {0}',
+      endings,
+    );
+  } else if (state.reason === 'conflicts') {
+    explanation.textContent = t(
+      'All conflicts are resolved. Continue commits the resolution and goes on with the rebase. {0}',
+      endings,
+    );
+  } else if (state.reason === 'stopped') {
+    explanation.textContent = t(
+      'git stopped here as planned. Amend the commit or add commits, then Continue.',
+    );
   } else {
-    explanation.textContent = `Nothing is blocking the rebase. If git stopped so you could edit this commit, amend it first, then Continue. ${endings}`;
+    explanation.textContent = t(
+      'Nothing is blocking the rebase. If git stopped so you could edit this commit, amend it first, then Continue. {0}',
+      endings,
+    );
   }
 
   const parts: HTMLElement[] = [heading, explanation];
@@ -311,13 +341,13 @@ function renderPaused(state: RebasePaused): void {
       const open = document.createElement('a');
       open.href = '#';
       open.textContent = path;
-      open.title = `Open ${path}`;
+      open.title = t('Open {0}', path);
       open.addEventListener('click', (event) => {
         event.preventDefault();
         post({ type: 'openFile', path });
       });
-      const resolved = button('Mark Resolved', () => post({ type: 'markResolved', path }));
-      resolved.title = 'Stage the file as resolved (git add)';
+      const resolved = button(t('Mark Resolved'), () => post({ type: 'markResolved', path }));
+      resolved.title = t('Stage the file as resolved (git add)');
       resolved.disabled = busy;
       item.append(open, resolved);
       files.append(item);
@@ -327,10 +357,10 @@ function renderPaused(state: RebasePaused): void {
 
   const actions = document.createElement('div');
   actions.className = 'actions';
-  const continueBtn = button('Continue', () => post({ type: 'continue' }), 'primary');
-  const skipBtn = button('Skip This Commit', () => post({ type: 'skip' }));
-  const abortBtn = button('Abort Rebase', () => post({ type: 'abort' }));
-  const scmBtn = button('Open Source Control', () => post({ type: 'showChanges' }));
+  const continueBtn = button(t('Continue'), () => post({ type: 'continue' }), 'primary');
+  const skipBtn = button(t('Skip This Commit'), () => post({ type: 'skip' }));
+  const abortBtn = button(t('Abort Rebase'), () => post({ type: 'abort' }));
+  const scmBtn = button(t('Open Source Control'), () => post({ type: 'showChanges' }));
   for (const control of [continueBtn, skipBtn, abortBtn]) control.disabled = busy;
   actions.append(continueBtn, skipBtn, abortBtn, scmBtn);
   parts.push(actions);
@@ -364,12 +394,21 @@ function renderNotices(mergeCount: number, autoStash: boolean): void {
   const notices: string[] = [];
   if (mergeCount > 0) {
     notices.push(
-      `${mergeCount} merge commit${mergeCount === 1 ? ' is' : 's are'} not listed: the rebase flattens merges, so their changes come through the commits they merged.`,
+      mergeCount === 1
+        ? t(
+            '1 merge commit is not listed: the rebase flattens merges, so their changes come through the commits they merged.',
+          )
+        : t(
+            '{0} merge commits are not listed: the rebase flattens merges, so their changes come through the commits they merged.',
+            mergeCount,
+          ),
     );
   }
   if (autoStash) {
     notices.push(
-      'Your uncommitted changes are stashed before the rebase and restored after it. If they conflict with the rebased branch, they stay in the stash.',
+      t(
+        'Your uncommitted changes are stashed before the rebase and restored after it. If they conflict with the rebased branch, they stay in the stash.',
+      ),
     );
   }
   noticesEl.replaceChildren(
@@ -415,7 +454,7 @@ cancelBtn.addEventListener('click', () => post({ type: 'cancel' }));
 autosquashBtn.addEventListener('click', () => {
   plan = autosquash(plan);
   render();
-  announce('Fixup and squash commits moved under the commits they name');
+  announce(t('Fixup and squash commits moved under the commits they name'));
 });
 
 window.addEventListener('message', (event: MessageEvent<HostToWebviewMessage>) => {
@@ -430,21 +469,22 @@ window.addEventListener('message', (event: MessageEvent<HostToWebviewMessage>) =
         if (message.underWay) {
           const command = document.createElement('code');
           command.textContent = 'git rebase --edit-todo';
-          upstreamEl.append(command, ' is waiting for the rest of this rebase');
+          upstreamEl.append(command, ' ', t('is waiting for the rest of this rebase'));
         } else {
-          upstreamEl.append('git rebase -i is waiting for this list: ', upstream);
+          upstreamEl.append(t('git rebase -i is waiting for this list:'), ' ', upstream);
         }
-        startBtn.textContent = 'Save and Continue';
-        cancelBtn.textContent = message.underWay ? 'Close' : 'Cancel Rebase';
+        startBtn.textContent = t('Save and Continue');
+        cancelBtn.textContent = message.underWay ? t('Close') : t('Cancel Rebase');
         cancelBtn.title = message.underWay
-          ? 'Leave the list as it is'
-          : 'Hand git an empty list: the rebase stops before anything changes';
-        hintEl.textContent =
-          'Older commits apply first (top to bottom). Drag rows, or focus one and press Alt+↑/↓ to move it; P R E S F D set its action. git asks for reword and squash messages afterwards. Closing this tab runs the list as git wrote it.';
+          ? t('Leave the list as it is')
+          : t('Hand git an empty list: the rebase stops before anything changes');
+        hintEl.textContent = t(
+          'Older commits apply first (top to bottom). Drag rows, or focus one and press Alt+↑/↓ to move it; P R E S F D set its action. git asks for reword and squash messages afterwards. Closing this tab runs the list as git wrote it.',
+        );
       } else {
         const branch = document.createElement('code');
         branch.textContent = message.branch;
-        upstreamEl.append('Rebasing ', branch, ' onto ', upstream);
+        upstreamEl.append(t('Rebasing'), ' ', branch, ' ', t('onto'), ' ', upstream);
       }
       renderNotices(message.mergeCount, message.autoStash);
       plan = message.keepPlan ? mergePlan(plan, message.entries) : planFromPreview(message.entries);
@@ -462,9 +502,9 @@ window.addEventListener('message', (event: MessageEvent<HostToWebviewMessage>) =
       stale = true;
       showBanner(
         'warning',
-        'The branch changed. ',
-        `${message.reason} Reload the plan so it matches what will be rebased.`,
-        button('Reload Plan', () => post({ type: 'reload' })),
+        `${t('The branch changed.')} `,
+        `${message.reason} ${t('Reload the plan so it matches what will be rebased.')}`,
+        button(t('Reload Plan'), () => post({ type: 'reload' })),
       );
       renderValidation();
       break;
@@ -475,18 +515,18 @@ window.addEventListener('message', (event: MessageEvent<HostToWebviewMessage>) =
       if (mode === 'plan' && isStalePlanRefusal(message.message)) stale = true;
       showBanner(
         'error',
-        'The rebase did not run.',
+        t('The rebase did not run.'),
         message.message,
         stale
-          ? button('Reload Plan', () => post({ type: 'reload' }))
-          : button('Dismiss', clearBanner),
+          ? button(t('Reload Plan'), () => post({ type: 'reload' }))
+          : button(t('Dismiss'), clearBanner),
       );
       renderValidation();
       break;
     case 'paused': {
       const { type: _type, ...state } = message;
       paused = state;
-      if (!upstreamEl.textContent) upstreamEl.textContent = 'A rebase is in progress.';
+      if (!upstreamEl.textContent) upstreamEl.textContent = t('A rebase is in progress.');
       clearBanner();
       render();
       break;

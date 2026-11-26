@@ -5,6 +5,7 @@
 // and its git-ai note state, and never infers authorship from the code.
 
 import type { CommitProvenance, ProvenanceDeclaration } from '@gitglasses/protocol';
+import { t } from '../system/l10n';
 
 /** The setting that shows or hides provenance everywhere. */
 export const PROVENANCE_SETTING = 'provenance.enabled';
@@ -74,7 +75,7 @@ export function summarizeProvenance(
   const authored = provenance.declarations.some(
     (d) => d.kind === 'agent' && d.source === 'identity' && d.via === 'author',
   );
-  const label = !agent ? 'Human-written' : authored ? 'AI-authored' : 'AI-assisted';
+  const label = !agent ? t('Human-written') : authored ? t('AI-authored') : t('AI-assisted');
   const agents: string[] = [];
   for (const declaration of provenance.declarations) {
     if (declaration.kind === 'agent' && !agents.includes(declaration.name)) {
@@ -87,7 +88,7 @@ export function summarizeProvenance(
     agent,
     label,
     via,
-    text: `${label} (declared via ${via})`,
+    text: t('{0} (declared via {1})', label, via),
     agents,
     ...(sessionUrl ? { sessionUrl } : {}),
   };
@@ -99,8 +100,8 @@ export function provenanceLines(provenance: CommitProvenance | undefined): strin
   if (!summary || !provenance) return [];
   const lines = [summary.text];
   const rest = provenance.declarations.map(declarationText).filter((text) => text !== summary.via);
-  for (const text of [...new Set(rest)]) lines.push(`also declared via ${text}`);
-  if (summary.sessionUrl) lines.push(`session: ${summary.sessionUrl}`);
+  for (const text of [...new Set(rest)]) lines.push(t('also declared via {0}', text));
+  if (summary.sessionUrl) lines.push(t('session: {0}', summary.sessionUrl));
   return lines;
 }
 
@@ -108,11 +109,15 @@ export function provenanceLines(provenance: CommitProvenance | undefined): strin
  *  declare no agent, which includes those that declare nothing at all. */
 export type ProvenanceFilter = 'all' | 'agent' | 'human';
 
-export const PROVENANCE_FILTERS: readonly { value: ProvenanceFilter; label: string }[] = [
-  { value: 'all', label: 'All Commits' },
-  { value: 'agent', label: 'Agent-Declared' },
-  { value: 'human', label: 'Human-Only (No Agent Declared)' },
-];
+/** The filter choices, in display order. A function, not a constant: the
+ *  labels go through the translator and must be read in the active language. */
+export function provenanceFilters(): readonly { value: ProvenanceFilter; label: string }[] {
+  return [
+    { value: 'all', label: t('All Commits') },
+    { value: 'agent', label: t('Agent-Declared') },
+    { value: 'human', label: t('Human-Only (No Agent Declared)') },
+  ];
+}
 
 /** Whether a commit row passes the filter. `agent` is undefined while its
  *  provenance is still loading, which counts as no agent declared. Rows that

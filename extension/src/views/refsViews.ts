@@ -7,6 +7,7 @@ import type { RepositoryService } from '../model/repositoryService';
 import type { RefsModel } from '../model/refsModel';
 import { SHOW_COMMIT_DETAILS_COMMAND } from '../commitDetails/commitDetails';
 import type { RefPayload } from './refActionsLogic';
+import { t } from '../system/l10n';
 
 export { refLabel, refRevision, type RefPayload } from './refActionsLogic';
 
@@ -32,7 +33,7 @@ export function isRefNode(value: unknown): value is RefNode {
 function showCommitOnClick(item: vscode.TreeItem, repo: ActiveRepo, sha: string): void {
   item.command = {
     command: SHOW_COMMIT_DETAILS_COMMAND,
-    title: 'Show Commit Details',
+    title: t('Show Commit Details'),
     arguments: [{ repoPath: repo.rootPath, sha }],
   };
 }
@@ -65,8 +66,8 @@ export class BranchesViewProvider extends RefsViewBase {
       item.tooltip = [
         branch.name,
         branch.sha,
-        branch.current ? '(current branch)' : '',
-        branch.upstream ? `Tracks ${branch.upstream}` : 'Not published',
+        branch.current ? t('(current branch)') : '',
+        branch.upstream ? t('Tracks {0}', branch.upstream) : t('Not published'),
       ]
         .filter(Boolean)
         .join('\n');
@@ -76,7 +77,12 @@ export class BranchesViewProvider extends RefsViewBase {
         item,
         sha: branch.sha,
         repo,
-        ref: { kind: 'branch', name: branch.name, upstream: branch.upstream, current: branch.current },
+        ref: {
+          kind: 'branch',
+          name: branch.name,
+          upstream: branch.upstream,
+          current: branch.current,
+        },
       };
       return node;
     });
@@ -119,10 +125,7 @@ export class RemotesViewProvider extends RefsViewBase {
     ]);
     if (remotes.length === 0) return [];
     return remotes.map((remote) => {
-      const item = new vscode.TreeItem(
-        remote.name,
-        vscode.TreeItemCollapsibleState.Collapsed,
-      );
+      const item = new vscode.TreeItem(remote.name, vscode.TreeItemCollapsibleState.Collapsed);
       const url = urls.get(remote.name);
       item.iconPath = new vscode.ThemeIcon('cloud');
       item.description = url ?? '';
@@ -192,7 +195,7 @@ export class StashesViewProvider extends ViewBase {
         repo,
         ref: { kind: 'stash', index: entry.index, message: entry.message },
       };
-      item.command = { command: SHOW_STASH_COMMAND, title: 'Show Changes', arguments: [node] };
+      item.command = { command: SHOW_STASH_COMMAND, title: t('Show Changes'), arguments: [node] };
       return node;
     });
   }

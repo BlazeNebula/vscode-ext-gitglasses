@@ -7,6 +7,7 @@ import {
   FetchFn,
 } from '../aiProvider';
 import { defaultFetch, executeHttpCompletion } from '../httpClient';
+import { t } from '../../system/l10n';
 import { buildGeminiRequest, extractGeminiText } from '../requestBuilders';
 
 export interface GeminiProviderDeps {
@@ -27,7 +28,9 @@ export class GeminiProvider implements AiProvider {
 
   async complete(req: CompletionRequest, token?: CancellationLike): Promise<string> {
     const apiKey = await this.deps.getSecret(aiSecretKey(this.id));
-    if (!apiKey) throw new Error('No Gemini API key set (run "GitGlasses: Set AI API Key…").');
+    if (!apiKey) {
+      throw new Error(t('No Gemini API key set (run "GitGlasses: Set AI API Key…").'));
+    }
     const spec = buildGeminiRequest(req, { apiKey, model: this.deps.getModel() });
     return executeHttpCompletion(spec, extractGeminiText, this.deps.fetchFn ?? defaultFetch, token);
   }
