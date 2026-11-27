@@ -132,6 +132,18 @@ export class HomeViewProvider extends ViewBase {
     this.disposables.push(
       this.engine.onNotification('repo/didChange', () => this.scheduleRefresh()),
     );
+    // The get-started rows name the blame settings they flip, so a change from
+    // any other surface (editor title, command palette) has to re-render them.
+    this.disposables.push(
+      vscode.workspace.onDidChangeConfiguration((event) => {
+        if (
+          event.affectsConfiguration('gitglasses.currentLine.enabled') ||
+          event.affectsConfiguration('gitglasses.codeLens.enabled')
+        ) {
+          this.scheduleRefresh();
+        }
+      }),
+    );
   }
 
   /** Sections a host adds below the launchpad glimpse, re-read on refresh. */
@@ -229,13 +241,25 @@ export class HomeViewProvider extends ViewBase {
   }
 
   private getStarted(): ViewNode {
+    // The two blame rows read the settings they flip, so the label and icon say
+    // what the click does and the section re-renders when either setting moves.
+    const config = vscode.workspace.getConfiguration('gitglasses');
+    const inline = config.get<boolean>('currentLine.enabled', true);
+    const codeLens = config.get<boolean>('codeLens.enabled', true);
     return sectionNode(t('Get Started'), 'star', [
       actionNode(t('Show Commit Graph'), 'git-branch', 'gitglasses.showGraph'),
+      inline
+        ? actionNode(t('Hide Inline Blame'), 'circle-slash', 'gitglasses.inlineBlame.hide')
+        : actionNode(t('Show Inline Blame'), 'code', 'gitglasses.inlineBlame.show'),
+      codeLens
+        ? actionNode(t('Hide Blame CodeLens'), 'circle-slash', 'gitglasses.codeLens.hide')
+        : actionNode(t('Show Blame CodeLens'), 'location', 'gitglasses.codeLens.show'),
       actionNode(t('Toggle File Blame'), 'eye', 'gitglasses.toggleFileBlame'),
       actionNode(t('Search Commits…'), 'search', 'gitglasses.searchCommits'),
       actionNode(t('Show Visual File History'), 'graph-scatter', 'gitglasses.showFileHistory'),
       actionNode(t('Select Language Model…'), 'symbol-method', 'gitglasses.ai.selectModel'),
       actionNode(t('Dismiss'), 'close', 'gitglasses.home.dismissGetStarted'),
+      actionNode(t('Change Display Language'), 'globe', 'gitglasses.selectDisplayLanguage'),
     ]);
   }
 

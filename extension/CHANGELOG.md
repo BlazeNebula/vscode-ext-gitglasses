@@ -7,6 +7,23 @@ pre-release channel.
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-11-27
+
+### Changed
+
+- Home's Get Started section carries the blame toggles. **Hide Inline Blame**
+  (or **Show Inline Blame**, when it is off) and the same pair for the blame
+  CodeLens sit beside **Toggle File Blame**, so the two surfaces are one click
+  away without watching a view's title bar. Each row names what its click
+  does, and the section re-renders when either setting changes.
+
+- The display language button moved into Get Started, last in the section.
+
+### Removed
+
+- The blame toggle and display language buttons in the views' title bars. They
+  duplicate the editor title buttons and Get Started, which stay.
+
 ## [0.5.4] - 2026-11-27
 
 ### Added

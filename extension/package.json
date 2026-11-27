@@ -2,7 +2,7 @@
   "name": "gitglasses",
   "displayName": "GitGlasses",
   "description": "Free, open-source git toolkit for VS Code and Open VSX: inline blame, Commit Graph, file and line history, commit search, interactive rebase and worktrees. Works on private repos with no account.",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "publisher": "gitglasses",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -1033,31 +1033,6 @@
           "command": "gitglasses.remote.add",
           "when": "view == gitglasses.views.remotes && isWorkspaceTrusted",
           "group": "navigation@4"
-        },
-        {
-          "command": "gitglasses.inlineBlame.show",
-          "when": "view =~ /^gitglasses\\.views\\./ && !gitglasses.inlineBlameEnabled",
-          "group": "navigation@6"
-        },
-        {
-          "command": "gitglasses.inlineBlame.hide",
-          "when": "view =~ /^gitglasses\\.views\\./ && gitglasses.inlineBlameEnabled",
-          "group": "navigation@6"
-        },
-        {
-          "command": "gitglasses.codeLens.show",
-          "when": "view =~ /^gitglasses\\.views\\./ && !gitglasses.codeLensEnabled",
-          "group": "navigation@7"
-        },
-        {
-          "command": "gitglasses.codeLens.hide",
-          "when": "view =~ /^gitglasses\\.views\\./ && gitglasses.codeLensEnabled",
-          "group": "navigation@7"
-        },
-        {
-          "command": "gitglasses.selectDisplayLanguage",
-          "when": "view =~ /^gitglasses\\.views\\./",
-          "group": "navigation@8"
         }
       ],
       "editor/title": [

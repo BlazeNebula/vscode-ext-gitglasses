@@ -209,6 +209,31 @@ describe('editor title', () => {
   });
 });
 
+describe('view title', () => {
+  const title = menus['view/title'] ?? [];
+
+  it('leaves the blame toggles and the display language to Home and the editor title', () => {
+    for (const command of [
+      'gitglasses.inlineBlame.show',
+      'gitglasses.inlineBlame.hide',
+      'gitglasses.codeLens.show',
+      'gitglasses.codeLens.hide',
+      'gitglasses.selectDisplayLanguage',
+    ]) {
+      expect(
+        title.some((entry) => entry.command === command),
+        command,
+      ).toBe(false);
+    }
+  });
+
+  it('keeps the view and file history buttons', () => {
+    const commands = title.map((entry) => entry.command);
+    expect(commands).toContain('gitglasses.showGraph');
+    expect(commands).toContain('gitglasses.showFileHistory');
+  });
+});
+
 describe('Source Control', () => {
   it('adds a Commit Graph button to the title bar of git repositories', () => {
     const item = (menus['scm/title'] ?? []).find(
