@@ -66,6 +66,19 @@ export class BlameCodeLensProvider implements vscode.CodeLensProvider, vscode.Di
     this.emitter.fire();
   }
 
+  /** Sets gitglasses.codeLens.enabled, in the scope that sets it. */
+  async setActive(enabled: boolean): Promise<void> {
+    const config = vscode.workspace.getConfiguration('gitglasses');
+    if (config.get<boolean>('codeLens.enabled', true) === enabled) return;
+    const inspected = config.inspect<boolean>('codeLens.enabled');
+    const target =
+      inspected?.workspaceValue !== undefined
+        ? vscode.ConfigurationTarget.Workspace
+        : vscode.ConfigurationTarget.Global;
+    await config.update('codeLens.enabled', enabled, target);
+    this.emitter.fire();
+  }
+
   private enabled(): boolean {
     if (this.suppressed) return false;
     return vscode.workspace.getConfiguration('gitglasses').get<boolean>('codeLens.enabled', true);

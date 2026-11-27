@@ -443,6 +443,7 @@ in Restricted Mode.
 
 | Command | Id | Needs |
 | --- | --- | --- |
+| GitGlasses: Change Display Language | `gitglasses.selectDisplayLanguage` |  |
 | GitGlasses: Restart Engine | `gitglasses.restartEngine` |  |
 | GitGlasses: Refresh Views | `gitglasses.refreshViews` |  |
 | GitGlasses: Create Repo Group from Workspace | `gitglasses.groups.create` |  |

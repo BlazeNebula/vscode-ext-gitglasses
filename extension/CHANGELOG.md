@@ -9,6 +9,11 @@ pre-release channel.
 
 ### Added
 
+- View title buttons. Every GitGlasses view carries buttons that turn line
+  blame and the blame CodeLens on or off without opening settings, plus a
+  Change Display Language button that opens the editor's language picker. The
+  two visibility buttons show which state they are in.
+
 - Simplified Chinese localization. Every message the extension and its
   webviews show now goes through VS Code's localization API, the manifest
   strings are localized with `package.nls.json`, and a Simplified Chinese

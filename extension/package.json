@@ -102,6 +102,36 @@
         "category": "%command.category%"
       },
       {
+        "command": "gitglasses.inlineBlame.show",
+        "title": "%command.gitglasses.inlineBlame.show.title%",
+        "category": "%command.category%",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "gitglasses.inlineBlame.hide",
+        "title": "%command.gitglasses.inlineBlame.hide.title%",
+        "category": "%command.category%",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "command": "gitglasses.codeLens.show",
+        "title": "%command.gitglasses.codeLens.show.title%",
+        "category": "%command.category%",
+        "icon": "$(code)"
+      },
+      {
+        "command": "gitglasses.codeLens.hide",
+        "title": "%command.gitglasses.codeLens.hide.title%",
+        "category": "%command.category%",
+        "icon": "$(circle-slash)"
+      },
+      {
+        "command": "gitglasses.selectDisplayLanguage",
+        "title": "%command.gitglasses.selectDisplayLanguage.title%",
+        "category": "%command.category%",
+        "icon": "$(globe)"
+      },
+      {
         "command": "gitglasses.toggleFileBlame",
         "title": "%command.gitglasses.toggleFileBlame.title%",
         "category": "%command.category%"
@@ -992,6 +1022,31 @@
           "command": "gitglasses.remote.add",
           "when": "view == gitglasses.views.remotes && isWorkspaceTrusted",
           "group": "navigation@4"
+        },
+        {
+          "command": "gitglasses.inlineBlame.show",
+          "when": "view =~ /^gitglasses\\.views\\./ && !gitglasses.inlineBlameEnabled",
+          "group": "navigation@6"
+        },
+        {
+          "command": "gitglasses.inlineBlame.hide",
+          "when": "view =~ /^gitglasses\\.views\\./ && gitglasses.inlineBlameEnabled",
+          "group": "navigation@6"
+        },
+        {
+          "command": "gitglasses.codeLens.show",
+          "when": "view =~ /^gitglasses\\.views\\./ && !gitglasses.codeLensEnabled",
+          "group": "navigation@7"
+        },
+        {
+          "command": "gitglasses.codeLens.hide",
+          "when": "view =~ /^gitglasses\\.views\\./ && gitglasses.codeLensEnabled",
+          "group": "navigation@7"
+        },
+        {
+          "command": "gitglasses.selectDisplayLanguage",
+          "when": "view =~ /^gitglasses\\.views\\./",
+          "group": "navigation@8"
         }
       ],
       "editor/title": [
@@ -1639,6 +1694,22 @@
         {
           "command": "gitglasses.rebase.abort",
           "when": "gitglasses.hasRepository && gitglasses.rebaseInProgress && isWorkspaceTrusted && gitglasses.engineFullCapabilities"
+        },
+        {
+          "command": "gitglasses.inlineBlame.show",
+          "when": "false"
+        },
+        {
+          "command": "gitglasses.inlineBlame.hide",
+          "when": "false"
+        },
+        {
+          "command": "gitglasses.codeLens.show",
+          "when": "false"
+        },
+        {
+          "command": "gitglasses.codeLens.hide",
+          "when": "false"
         }
       ]
     },

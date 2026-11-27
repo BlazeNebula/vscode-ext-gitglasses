@@ -68,6 +68,7 @@ const ALWAYS_AVAILABLE = new Set([
   'gitglasses.ai.setApiKey',
   'gitglasses.ai.clearApiKey',
   'gitglasses.switchMode',
+  'gitglasses.selectDisplayLanguage',
   'gitglasses.openWalkthrough',
   'gitglasses.comingFromGitGraph',
 ]);

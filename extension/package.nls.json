@@ -1,5 +1,10 @@
 {
   "command.gitglasses.toggleLineBlame.title": "Toggle Inline Blame",
+  "command.gitglasses.inlineBlame.show.title": "Show Inline Blame",
+  "command.gitglasses.inlineBlame.hide.title": "Hide Inline Blame",
+  "command.gitglasses.codeLens.show.title": "Show Blame CodeLens",
+  "command.gitglasses.codeLens.hide.title": "Hide Blame CodeLens",
+  "command.gitglasses.selectDisplayLanguage.title": "Change Display Language",
   "command.category": "GitGlasses",
   "command.gitglasses.toggleFileBlame.title": "Toggle File Blame Annotations",
   "command.gitglasses.toggleHeatmap.title": "Toggle File Heatmap Annotations",

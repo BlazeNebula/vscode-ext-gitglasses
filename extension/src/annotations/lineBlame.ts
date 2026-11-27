@@ -109,15 +109,21 @@ export class LineBlameController implements vscode.Disposable {
 
   /** Flips gitglasses.currentLine.enabled, in the scope that sets it. */
   async toggle(): Promise<void> {
+    await this.setActive(!this.configured);
+  }
+
+  /** Sets gitglasses.currentLine.enabled, in the scope that sets it. */
+  async setActive(enabled: boolean): Promise<void> {
+    if (this.configured === enabled) return;
     const config = vscode.workspace.getConfiguration('gitglasses');
     const inspected = config.inspect<boolean>('currentLine.enabled');
     const target =
       inspected?.workspaceValue !== undefined
         ? vscode.ConfigurationTarget.Workspace
         : vscode.ConfigurationTarget.Global;
-    this.configured = !this.configured;
+    this.configured = enabled;
     this.surfacesChanged();
-    await config.update('currentLine.enabled', this.configured, target);
+    await config.update('currentLine.enabled', enabled, target);
   }
 
   isEnabled(): boolean {

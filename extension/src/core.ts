@@ -294,6 +294,23 @@ export function createCore(context: vscode.ExtensionContext, deps: CoreDeps): Co
   };
   updateCapabilityContext();
 
+  // View-title buttons offer the action that matches the setting, so the
+  // toolbar itself says whether line blame and CodeLens are on.
+  const updateBlameTogglesContext = (): void => {
+    const config = vscode.workspace.getConfiguration('gitglasses');
+    void vscode.commands.executeCommand(
+      'setContext',
+      'gitglasses.inlineBlameEnabled',
+      config.get<boolean>('currentLine.enabled', true),
+    );
+    void vscode.commands.executeCommand(
+      'setContext',
+      'gitglasses.codeLensEnabled',
+      config.get<boolean>('codeLens.enabled', true),
+    );
+  };
+  updateBlameTogglesContext();
+
   const disposables: vscode.Disposable[] = [
     documentBlame,
     lineBlame,
@@ -310,6 +327,14 @@ export function createCore(context: vscode.ExtensionContext, deps: CoreDeps): Co
     provenance.onDidChangeEnabled(() =>
       refreshViews(['gitglasses.views.commits', 'gitglasses.views.fileHistory']),
     ),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (
+        e.affectsConfiguration('gitglasses.currentLine.enabled') ||
+        e.affectsConfiguration('gitglasses.codeLens.enabled')
+      ) {
+        updateBlameTogglesContext();
+      }
+    }),
     ...registerProvenanceCommands(engine, repos, deps.log),
   ];
 
@@ -449,6 +474,17 @@ export function createCore(context: vscode.ExtensionContext, deps: CoreDeps): Co
       await vscode.window.showTextDocument(uri, { preview: true });
     }),
     vscode.commands.registerCommand('gitglasses.toggleLineBlame', () => lineBlame.toggle()),
+    vscode.commands.registerCommand('gitglasses.inlineBlame.show', () => lineBlame.setActive(true)),
+    vscode.commands.registerCommand('gitglasses.inlineBlame.hide', () =>
+      lineBlame.setActive(false),
+    ),
+    vscode.commands.registerCommand('gitglasses.codeLens.show', () => codeLens.setActive(true)),
+    vscode.commands.registerCommand('gitglasses.codeLens.hide', () => codeLens.setActive(false)),
+    // The editor owns the list of display languages and the reload that
+    // applies one; the button only saves people from finding that command.
+    vscode.commands.registerCommand('gitglasses.selectDisplayLanguage', () =>
+      vscode.commands.executeCommand('workbench.action.configureDisplayLanguage'),
+    ),
     vscode.commands.registerCommand('gitglasses.toggleFileBlame', () =>
       fileAnnotations.toggle('blame'),
     ),
