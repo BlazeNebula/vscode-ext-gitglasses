@@ -7,6 +7,8 @@ pre-release channel.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-27
+
 ### Added
 
 - View title buttons. Every GitGlasses view carries buttons that turn line
