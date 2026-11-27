@@ -8,7 +8,7 @@ import type * as vscode from 'vscode';
 
 vi.mock('vscode', () => import('./support/fakeVscode'));
 
-import { controls } from './support/fakeVscode';
+import { Uri, controls } from './support/fakeVscode';
 import {
   RevisionContentProvider,
   decodeRevisionUri,
@@ -136,6 +136,29 @@ describe('RevisionContentProvider', () => {
 
     expect(await provider.provideTextDocumentContent(uri, {} as never)).toBe('committed\n');
     expect(requests).toEqual([{ repoId: 'r7', path: 'a.txt', rev: 'HEAD' }]);
+  });
+
+  it('serves an empty document where the path is absent at that revision', async () => {
+    // The commit that added or renamed a file has no version before it, and
+    // the diff's empty left side is that absence. The editor takes anything
+    // but content as a document that cannot be resolved, so the answer is an
+    // empty file.
+    const engine = {
+      async request() {
+        throw new Error("resolve 'a~1:new.ts': could not find 'new.ts'");
+      },
+    };
+    const provider = new RevisionContentProvider(engine as never);
+    const uri = encodeRevisionUri('r1', 'new.ts', `${SHA}~1`);
+    expect(await provider.provideTextDocumentContent(uri, {} as never)).toBe('');
+  });
+
+  it('declines a document of another scheme', async () => {
+    const { engine, requests } = fakeEngine(() => 'x');
+    const provider = new RevisionContentProvider(engine as never);
+    const other = Uri.file('/w/a.txt') as unknown as vscode.Uri;
+    expect(await provider.provideTextDocumentContent(other, {} as never)).toBeUndefined();
+    expect(requests).toEqual([]);
   });
 
   it('matches a document to the changed repository by its root', async () => {

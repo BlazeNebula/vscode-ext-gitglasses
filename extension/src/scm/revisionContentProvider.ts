@@ -91,7 +91,14 @@ export class RevisionContentProvider
       );
       return result.contents;
     } catch {
-      return undefined; // file absent at that revision: empty virtual doc
+      // The path can be absent at that revision: the commit that added or
+      // renamed the file has none before it, and a diff against nothing is
+      // what opening that side should show. The editor takes undefined as a
+      // failure to resolve the document, so answer with an empty file. A
+      // request that failed for another reason leaves the document empty too;
+      // the engine reports its own failures on the surfaces that can show
+      // them.
+      return '';
     }
   }
 

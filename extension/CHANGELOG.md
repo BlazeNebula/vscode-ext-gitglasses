@@ -7,6 +7,16 @@ pre-release channel.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-11-27
+
+### Fixed
+
+- File history diffs for a file's first commit. The left side of the diff is
+  the file as the parent commit had it, and the commit that added or renamed
+  the file has none before it. The editor read that absence as a document it
+  could not resolve and refused to open the diff; it now opens with an empty
+  left side, which is what the commit did.
+
 ## [0.5.0] - 2026-11-27
 
 ### Added
