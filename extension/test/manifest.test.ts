@@ -15,6 +15,7 @@ interface Command {
 
 interface MenuItem {
   command?: string;
+  submenu?: string;
   when?: string;
   group?: string;
 }
@@ -22,6 +23,7 @@ interface MenuItem {
 interface Manifest {
   contributes: {
     commands: Command[];
+    submenus?: Array<{ id: string; label: string }>;
     menus: Record<string, MenuItem[]>;
     views: Record<string, Array<{ id: string; name: string; visibility?: string }>>;
     viewsWelcome?: unknown[];
@@ -145,6 +147,57 @@ describe('sidebar', () => {
 
   it('contributes no welcome content, which some hosts show in place of the tree', () => {
     expect(manifest.contributes.viewsWelcome).toBeUndefined();
+  });
+});
+
+describe('editor context menu', () => {
+  const submenuId = 'gitglasses.editorContext';
+
+  it('folds the file commands into one GitGlasses submenu', () => {
+    const menu = menus['editor/context'] ?? [];
+    expect(menu.map((entry) => entry.submenu)).toEqual([submenuId]);
+    expect(menu[0].when).toMatch(/\bresourceScheme == file\b/);
+    expect(manifest.contributes.submenus).toContainEqual(
+      expect.objectContaining({ id: submenuId, label: 'GitGlasses' }),
+    );
+  });
+
+  it('leaves the file condition to the submenu and orders the entries it holds', () => {
+    const submenu = menus[submenuId] ?? [];
+    expect(submenu.map((entry) => entry.command)).toEqual([
+      'gitglasses.showLineStory',
+      'gitglasses.suggestChange',
+      'gitglasses.openOnRemote',
+      'gitglasses.copyRemoteUrl',
+      'gitglasses.stageSelectedHunks',
+      'gitglasses.unstageSelectedHunks',
+    ]);
+    for (const entry of submenu) expect(entry.when ?? '').not.toMatch(/resourceScheme/);
+  });
+});
+
+describe('editor title', () => {
+  const title = menus['editor/title'] ?? [];
+  const byCommand = new Map(title.map((entry) => [entry.command, entry]));
+
+  it('offers the blame toggles beside the file history button', () => {
+    for (const [shown, hidden, key] of [
+      [
+        'gitglasses.inlineBlame.show',
+        'gitglasses.inlineBlame.hide',
+        'gitglasses.inlineBlameEnabled',
+      ],
+      ['gitglasses.codeLens.show', 'gitglasses.codeLens.hide', 'gitglasses.codeLensEnabled'],
+    ]) {
+      const file = 'resourceScheme == file && gitglasses.hasRepository';
+      expect(byCommand.get(shown)?.when, shown).toBe(`${file} && !${key}`);
+      expect(byCommand.get(hidden)?.when, hidden).toBe(`${file} && ${key}`);
+    }
+  });
+
+  it('keeps the display language button out of the editor title', () => {
+    expect(byCommand.has('gitglasses.selectDisplayLanguage')).toBe(false);
+    expect(byCommand.has('gitglasses.showFileHistory')).toBe(true);
   });
 });
 

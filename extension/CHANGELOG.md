@@ -7,6 +7,26 @@ pre-release channel.
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-11-27
+
+### Added
+
+- Blame toggles in the editor title. The inline blame and blame CodeLens
+  buttons that the views carry now also sit in the editor's top-right corner,
+  beside the button that opens the visual file history, so the file being
+  edited can be annotated without opening the sidebar. The display language
+  button stays in the sidebar.
+
+### Changed
+
+- One GitGlasses entry in the editor context menu. The six file commands it
+  carried now sit in a GitGlasses submenu, instead of as six rows among the
+  editor's own items.
+
+- Blame toggle icons. The inline blame and CodeLens buttons swapped icons:
+  inline blame carries the code icon, the CodeLens the eye, matching the eye
+  that Home's Toggle File Blame shows.
+
 ## [0.5.1] - 2026-11-27
 
 ### Fixed

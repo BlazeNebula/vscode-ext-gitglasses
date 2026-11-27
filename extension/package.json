@@ -2,7 +2,7 @@
   "name": "gitglasses",
   "displayName": "GitGlasses",
   "description": "Free, open-source git toolkit for VS Code and Open VSX: inline blame, Commit Graph, file and line history, commit search, interactive rebase and worktrees. Works on private repos with no account.",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "publisher": "gitglasses",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -105,25 +105,25 @@
         "command": "gitglasses.inlineBlame.show",
         "title": "%command.gitglasses.inlineBlame.show.title%",
         "category": "%command.category%",
-        "icon": "$(eye)"
+        "icon": "$(code)"
       },
       {
         "command": "gitglasses.inlineBlame.hide",
         "title": "%command.gitglasses.inlineBlame.hide.title%",
         "category": "%command.category%",
-        "icon": "$(eye-closed)"
+        "icon": "$(circle-slash)"
       },
       {
         "command": "gitglasses.codeLens.show",
         "title": "%command.gitglasses.codeLens.show.title%",
         "category": "%command.category%",
-        "icon": "$(code)"
+        "icon": "$(eye)"
       },
       {
         "command": "gitglasses.codeLens.hide",
         "title": "%command.gitglasses.codeLens.hide.title%",
         "category": "%command.category%",
-        "icon": "$(circle-slash)"
+        "icon": "$(eye-closed)"
       },
       {
         "command": "gitglasses.selectDisplayLanguage",
@@ -946,6 +946,12 @@
         "when": "config.gitglasses.keyboardShortcuts.enabled && !terminalFocus"
       }
     ],
+    "submenus": [
+      {
+        "id": "gitglasses.editorContext",
+        "label": "GitGlasses"
+      }
+    ],
     "menus": {
       "view/title": [
         {
@@ -1054,6 +1060,26 @@
           "command": "gitglasses.showFileHistory",
           "when": "resourceScheme == file && isWorkspaceTrusted",
           "group": "navigation"
+        },
+        {
+          "command": "gitglasses.inlineBlame.show",
+          "when": "resourceScheme == file && gitglasses.hasRepository && !gitglasses.inlineBlameEnabled",
+          "group": "navigation@10"
+        },
+        {
+          "command": "gitglasses.inlineBlame.hide",
+          "when": "resourceScheme == file && gitglasses.hasRepository && gitglasses.inlineBlameEnabled",
+          "group": "navigation@10"
+        },
+        {
+          "command": "gitglasses.codeLens.show",
+          "when": "resourceScheme == file && gitglasses.hasRepository && !gitglasses.codeLensEnabled",
+          "group": "navigation@11"
+        },
+        {
+          "command": "gitglasses.codeLens.hide",
+          "when": "resourceScheme == file && gitglasses.hasRepository && gitglasses.codeLensEnabled",
+          "group": "navigation@11"
         }
       ],
       "scm/title": [
@@ -1070,33 +1096,38 @@
       ],
       "editor/context": [
         {
+          "submenu": "gitglasses.editorContext",
+          "when": "resourceScheme == file",
+          "group": "gitglasses@0"
+        }
+      ],
+      "gitglasses.editorContext": [
+        {
           "command": "gitglasses.showLineStory",
-          "when": "gitglasses.hasRepository && resourceScheme == file",
+          "when": "gitglasses.hasRepository",
           "group": "gitglasses@0"
         },
         {
           "command": "gitglasses.suggestChange",
-          "when": "editorHasSelection && resourceScheme == file && isWorkspaceTrusted",
+          "when": "editorHasSelection && isWorkspaceTrusted",
           "group": "gitglasses@1"
         },
         {
           "command": "gitglasses.openOnRemote",
-          "when": "resourceScheme == file",
           "group": "gitglasses@2"
         },
         {
           "command": "gitglasses.copyRemoteUrl",
-          "when": "resourceScheme == file",
           "group": "gitglasses@3"
         },
         {
           "command": "gitglasses.stageSelectedHunks",
-          "when": "resourceScheme == file && isWorkspaceTrusted",
+          "when": "isWorkspaceTrusted",
           "group": "gitglasses@4"
         },
         {
           "command": "gitglasses.unstageSelectedHunks",
-          "when": "resourceScheme == file && isWorkspaceTrusted",
+          "when": "isWorkspaceTrusted",
           "group": "gitglasses@5"
         }
       ],
