@@ -24,6 +24,14 @@ pre-release channel.
   change a translation; `node scripts/check-l10n.mjs` keeps the catalogues
   and the source in step.
 
+### Fixed
+
+- Line blame on hover. The hover answers only past the end of a line, where
+  the inline annotation sits, and claims just that tail as its range. Hovering
+  a word keeps showing the editor's own hover — the declaration's
+  documentation, a marker's message — instead of replacing it with the
+  commit.
+
 ## [0.4.2] - 2026-10-28
 
 ### MCP server turned off for now

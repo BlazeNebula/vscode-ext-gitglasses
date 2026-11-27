@@ -33,6 +33,16 @@ export const BLAME_HOVER_COMMANDS: readonly string[] = [
 /** Most message lines a hover shows before it is cut short. */
 export const MAX_BODY_LINES = 25;
 
+/**
+ * The character offset just past the last non-whitespace character of a line.
+ * The blame hover answers only from there on — where the inline annotation
+ * sits — so hovering a word leaves it to the editor's own hover, whose range
+ * covers the word alone.
+ */
+export function lineTailStart(text: string): number {
+  return text.replace(/\s+$/, '').length;
+}
+
 /** Arguments of gitglasses.blame.openChanges: one file's change in one
  *  commit, against the version it came from. */
 export interface OpenChangesArgs {

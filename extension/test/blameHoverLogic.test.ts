@@ -6,6 +6,7 @@ import {
   commandLink,
   joinBlocks,
   messageBlocks,
+  lineTailStart,
   openChangesArgs,
   previousRevisionArgs,
   pullRequestNumber,
@@ -284,5 +285,17 @@ describe('pull request links', () => {
       'https://h.example/org/proj/_git/repo/pullrequest/3',
     );
     expect(pullRequestUrl('gitea', repo, 3)).toBeUndefined();
+  });
+});
+
+describe('lineTailStart', () => {
+  it('points past the last non-whitespace character', () => {
+    expect(lineTailStart('const now = Date.now();')).toBe(23);
+    expect(lineTailStart('  return x  ')).toBe(10);
+  });
+
+  it('starts at the beginning of a blank line', () => {
+    expect(lineTailStart('')).toBe(0);
+    expect(lineTailStart('   ')).toBe(0);
   });
 });

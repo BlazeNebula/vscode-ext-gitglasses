@@ -211,6 +211,43 @@ export class MarkdownString {
   }
 }
 
+/** A position in a document; only what a hover needs. */
+export class Position {
+  constructor(
+    readonly line: number,
+    readonly character: number,
+  ) {}
+}
+
+/** The editor's range, built the two ways a hover builds one. */
+export class Range {
+  readonly start: Position;
+  readonly end: Position;
+
+  constructor(
+    startLine: number | Position,
+    startCharacter: Position | number,
+    endLine?: number,
+    endCharacter?: number,
+  ) {
+    if (startLine instanceof Position) {
+      this.start = startLine;
+      this.end = startCharacter as Position;
+      return;
+    }
+    this.start = new Position(startLine, startCharacter as number);
+    this.end = new Position(endLine ?? startLine, endCharacter ?? (startCharacter as number));
+  }
+}
+
+/** A hover result: the markdown shown, and the range it claims. */
+export class Hover {
+  constructor(
+    readonly contents: MarkdownString | MarkdownString[],
+    readonly range?: Range,
+  ) {}
+}
+
 export class TreeItem {
   description?: string;
   tooltip?: string;

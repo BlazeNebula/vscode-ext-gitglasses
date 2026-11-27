@@ -158,7 +158,7 @@
   "configuration.gitglasses.statusBar.blame.enumDescriptions.1": "Always show it, next to VS Code's own item if that is on, whether or not inline blame is on",
   "configuration.gitglasses.statusBar.blame.enumDescriptions.2": "Never show it",
   "configuration.gitglasses.statusBar.format.markdownDescription": "Text of the status bar blame, with the tokens of `#gitglasses.currentLine.format#`.",
-  "configuration.gitglasses.hovers.enabled.markdownDescription": "Show the blamed commit when hovering a line: author and dates, the full message, the pull request it came from when the message names one, and links to the commit's details and changes, the file before the commit, the sha and the commit on the remote.",
+  "configuration.gitglasses.hovers.enabled.markdownDescription": "Show the blamed commit when hovering past the end of a line, where the inline annotation sits: author and dates, the full message, the pull request it came from when the message names one, and links to the commit's details and changes, the file before the commit, the sha and the commit on the remote.",
   "configuration.gitglasses.blame.dateStyle.markdownDescription": "How `${date}` renders in the current-line and status bar blame.",
   "configuration.gitglasses.blame.dateStyle.enumDescriptions.0": "3 days ago",
   "configuration.gitglasses.blame.dateStyle.enumDescriptions.1": "Oct 17, 2026 (in your locale)",

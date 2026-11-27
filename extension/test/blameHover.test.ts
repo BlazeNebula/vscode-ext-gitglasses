@@ -5,9 +5,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('vscode', () => import('./support/fakeVscode'));
 
+import * as vscode from 'vscode';
 import type { CommitDetails, CommitProvenance } from '@gitglasses/protocol';
 import type { EngineClient } from '@gitglasses/rpc';
-import { BlameHoverRenderer } from '../src/annotations/hoverProvider';
+import type { DocumentBlameService } from '../src/annotations/documentBlame';
+import { BlameHoverProvider, BlameHoverRenderer } from '../src/annotations/hoverProvider';
 import type { FileBlame } from '../src/model/blameModel';
 
 const SHA = 'a'.repeat(40);
@@ -112,5 +114,56 @@ describe('blame hover message', () => {
       await hover({ ...DETAILS, body: 'First line\nSigned-off-by: someone', trailers: [] })
     ).split('\n\n')[2];
     expect(message).toBe('First line Signed\\-off\\-by: someone');
+  });
+});
+
+// Where the hover answers at all: past the end of a line, where the inline
+// annotation sits, and never over the text, where the editor's own hover for
+// the word under the pointer belongs.
+describe('blame hover position', () => {
+  const TEXT = 'function mouseMove(pt: Point): void {';
+  const DOCUMENT = {
+    lineAt: () => ({ text: TEXT }),
+  } as unknown as vscode.TextDocument;
+  const TOKEN = { isCancellationRequested: false } as unknown as vscode.CancellationToken;
+
+  function provider(): BlameHoverProvider {
+    const renderer = {
+      render: async () => new vscode.MarkdownString('$(person) Ada Lovelace'),
+    } as unknown as BlameHoverRenderer;
+    const blame = {
+      settings: { hoversEnabled: true },
+      supports: () => true,
+      blameDocument: async () => ({
+        kind: 'blame',
+        blame: BLAME,
+        target: {
+          documentUri: 'file:///repo/src/parser.ts',
+          repoId: 'r1',
+          rootPath: '/repo',
+          relativePath: 'src/parser.ts',
+        },
+      }),
+    } as unknown as DocumentBlameService;
+    return new BlameHoverProvider(blame, renderer);
+  }
+
+  it('answers nothing over a word, leaving that hover to the editor', async () => {
+    const hover = await provider().provideHover(
+      DOCUMENT,
+      new vscode.Position(0, TEXT.indexOf('mouseMove')),
+      TOKEN,
+    );
+    expect(hover).toBeUndefined();
+  });
+
+  it('answers past the text, and claims only the tail it sits on', async () => {
+    const hover = await provider().provideHover(
+      DOCUMENT,
+      new vscode.Position(0, TEXT.length),
+      TOKEN,
+    );
+    expect(hover?.range?.start).toEqual(new vscode.Position(0, TEXT.length - 1));
+    expect(hover?.range?.end).toEqual(new vscode.Position(0, TEXT.length));
   });
 });

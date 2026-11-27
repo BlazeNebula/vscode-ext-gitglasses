@@ -17,6 +17,7 @@ import {
   BLAME_HOVER_COMMANDS,
   MAX_BODY_LINES,
   joinBlocks,
+  lineTailStart,
   messageBlocks,
   pullRequestNumber,
   pullRequestUrl,
@@ -171,8 +172,8 @@ export class BlameHoverRenderer {
   }
 }
 
-// Commit details on hover over any line, from the same blame every other
-// surface uses.
+// Commit details on hover past the end of a line, from the same blame every
+// other surface uses.
 export class BlameHoverProvider implements vscode.HoverProvider {
   constructor(
     private readonly blame: DocumentBlameService,
@@ -185,6 +186,16 @@ export class BlameHoverProvider implements vscode.HoverProvider {
     token: vscode.CancellationToken,
   ): Promise<vscode.Hover | undefined> {
     if (!this.blame.settings.hoversEnabled || !this.blame.supports(document)) return undefined;
+    // The inline annotation sits past the end of the line, and only there may
+    // the blame answer: a hover over the text would put the commit above the
+    // editor's own hover for the word under the pointer, which is what a
+    // reader wants on a word. The line's last character counts as the end
+    // too, because a hit test on the annotation reports a span that starts
+    // there; its range then covers just that tail, so moving the pointer onto
+    // the text hands the line back to the editor's providers.
+    const text = document.lineAt(position.line).text;
+    const from = Math.max(0, lineTailStart(text) - 1);
+    if (position.character < from) return undefined;
     const result = await this.blame.blameDocument(document, token);
     if (result.kind !== 'blame' || token.isCancellationRequested) return undefined;
     const markdown = await this.renderer.render(
@@ -194,6 +205,9 @@ export class BlameHoverProvider implements vscode.HoverProvider {
       token,
     );
     if (!markdown || token.isCancellationRequested) return undefined;
-    return new vscode.Hover(markdown, document.lineAt(position.line).range);
+    return new vscode.Hover(
+      markdown,
+      new vscode.Range(position.line, from, position.line, text.length),
+    );
   }
 }

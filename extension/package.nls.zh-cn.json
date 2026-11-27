@@ -149,7 +149,7 @@
   "configuration.gitglasses.engine.path.description": "gitglasses-engine 的路径（默认为随扩展打包的二进制文件）",
   "configuration.gitglasses.graph.maxLanes.description": "提交图并排绘制的最多分支泳道数。超出的会折叠为一列并标记 +N，以使合并密集的仓库中提交信息保持可读。提交图的宽度也始终不超过面板宽度的 40%。",
   "configuration.gitglasses.graph.pageSize.description": "提交图与可视化文件历史中每页加载的行数",
-  "configuration.gitglasses.hovers.enabled.markdownDescription": "悬停某行时显示该行的提交：作者与日期、完整提交信息、信息中提及的拉取请求，以及指向提交详情与改动、提交前的文件、sha 和远程仓库上该提交的链接。",
+  "configuration.gitglasses.hovers.enabled.markdownDescription": "在行尾之后的位置（也就是行内注释所在处）悬停时显示该行的提交：作者与日期、完整提交信息、信息中提及的拉取请求，以及指向提交详情与改动、提交前的文件、sha 和远程仓库上该提交的链接。",
   "configuration.gitglasses.integrations.hosts.description": "github.com、gitlab.com 与 bitbucket.org 之外的 Git 托管实例，例如 [{ \"domain\": \"github.example.com\", \"provider\": \"github-enterprise\" }]。Azure DevOps 使用 dev.azure.com 加一个组织。",
   "configuration.gitglasses.integrations.issues.description": "议题跟踪器集成，例如 [{ \"provider\": \"jira\", \"host\": \"mycompany.atlassian.net\" }]",
   "configuration.gitglasses.keyboardShortcuts.enabled.markdownDescription": "启用 GitGlasses 键盘快捷键：先按 `Ctrl+Alt+G`（macOS 上为 `Cmd+Alt+G`），然后按 `G` 打开提交图、`B` 切换行内溯源、`Shift+B` 切换文件溯源、`H` 打开可视化文件历史、`F` 搜索提交或 `C` 打开 Git 命令。默认关闭，因此不会占用编辑器自身的快捷键。在 `AltGr+G` 会输入字符的 Windows 键盘布局上，请保持关闭，改为在“键盘快捷方式”中绑定这些命令。",
