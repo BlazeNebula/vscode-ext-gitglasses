@@ -56,6 +56,7 @@
   "command.gitglasses.ai.chooseProvider.title": "Choose AI Provider…",
   "command.gitglasses.ai.setApiKey.title": "Set AI API Key…",
   "command.gitglasses.ai.clearApiKey.title": "Clear AI API Key…",
+  "command.gitglasses.ai.selectModel.title": "Select Language Model…",
   "command.gitglasses.createPatch.title": "Create Patch…",
   "command.gitglasses.applyPatch.title": "Apply Patch…",
   "command.gitglasses.suggestChange.title": "Suggest Change for Pull Request…",
@@ -192,7 +193,7 @@
   "configuration.gitglasses.ai.openai.model.description": "OpenAI model id, or the model name an OpenAI-compatible endpoint expects (empty = gpt-6-luna)",
   "configuration.gitglasses.ai.gemini.model.description": "Gemini model id (empty = gemini-3.8-flash)",
   "configuration.gitglasses.ai.ollama.model.description": "Ollama model name (empty = gemma4 when installed, otherwise the first installed model)",
-  "configuration.gitglasses.ai.vscodeLm.model.description": "Id, family or name of the editor language model to use (empty = the first available, preferring GitHub Copilot)",
+  "configuration.gitglasses.ai.vscodeLm.model.markdownDescription": "Id, family or name of the editor language model to use (empty = the first available, preferring GitHub Copilot). [Select a Model…](command:gitglasses.ai.selectModel) lists the ones this editor offers.",
   "configuration.gitglasses.ai.openai.baseUrl.description": "Base URL for OpenAI-compatible endpoints (empty = https://api.openai.com/v1)",
   "configuration.gitglasses.ai.ollama.host.description": "Ollama server URL (empty = http://localhost:11434)",
   "configuration.gitglasses.autolinks.description": "Custom autolink patterns applied to commit messages, e.g. [{ \"regex\": \"TICKET-(\\\\d+)\", \"urlTemplate\": \"https://tracker.example.com/browse/TICKET-$1\" }]"

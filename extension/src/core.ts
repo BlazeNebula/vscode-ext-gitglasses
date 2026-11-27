@@ -61,6 +61,7 @@ import { PrChipProvider } from './integrations/prChips';
 import { registerStartWork } from './integrations/startWork';
 import { registerLaunchpad } from './views/launchpadView';
 import { registerAiFeatures } from './ai/features';
+import { pickEditorModel } from './ai/modelPicker';
 import { HomeViewProvider, registerHomeCommands } from './home/homeView';
 import { ModeController } from './modes/modeController';
 import { registerSuggestChange } from './reviews/suggestCommands';
@@ -485,6 +486,7 @@ export function createCore(context: vscode.ExtensionContext, deps: CoreDeps): Co
     vscode.commands.registerCommand('gitglasses.selectDisplayLanguage', () =>
       vscode.commands.executeCommand('workbench.action.configureLocale'),
     ),
+    vscode.commands.registerCommand('gitglasses.ai.selectModel', () => pickEditorModel()),
     vscode.commands.registerCommand('gitglasses.toggleFileBlame', () =>
       fileAnnotations.toggle('blame'),
     ),

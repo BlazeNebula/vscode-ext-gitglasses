@@ -2,7 +2,7 @@
   "name": "gitglasses",
   "displayName": "GitGlasses",
   "description": "Free, open-source git toolkit for VS Code and Open VSX: inline blame, Commit Graph, file and line history, commit search, interactive rebase and worktrees. Works on private repos with no account.",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "publisher": "gitglasses",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -407,6 +407,11 @@
       {
         "command": "gitglasses.ai.clearApiKey",
         "title": "%command.gitglasses.ai.clearApiKey.title%",
+        "category": "%command.category%"
+      },
+      {
+        "command": "gitglasses.ai.selectModel",
+        "title": "%command.gitglasses.ai.selectModel.title%",
         "category": "%command.category%"
       },
       {
@@ -2084,7 +2089,7 @@
           "type": "string",
           "scope": "machine-overridable",
           "default": "",
-          "description": "%configuration.gitglasses.ai.vscodeLm.model.description%"
+          "markdownDescription": "%configuration.gitglasses.ai.vscodeLm.model.markdownDescription%"
         },
         "gitglasses.ai.openai.baseUrl": {
           "type": "string",

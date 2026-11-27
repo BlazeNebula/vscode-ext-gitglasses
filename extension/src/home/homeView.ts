@@ -234,6 +234,7 @@ export class HomeViewProvider extends ViewBase {
       actionNode(t('Toggle File Blame'), 'eye', 'gitglasses.toggleFileBlame'),
       actionNode(t('Search Commits…'), 'search', 'gitglasses.searchCommits'),
       actionNode(t('Show Visual File History'), 'graph-scatter', 'gitglasses.showFileHistory'),
+      actionNode(t('Select Language Model…'), 'symbol-method', 'gitglasses.ai.selectModel'),
       actionNode(t('Dismiss'), 'close', 'gitglasses.home.dismissGetStarted'),
     ]);
   }

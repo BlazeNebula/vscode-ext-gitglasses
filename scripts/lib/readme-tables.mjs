@@ -35,9 +35,13 @@ function escapeCell(text) {
     .trim();
 }
 
-/** Markdown setting references (`#gitglasses.x#`) as code. */
+/** Markdown setting references (`#gitglasses.x#`) as code, and command
+ *  links (`[label](command:id)`, which only the editor can follow) as the
+ *  bold label alone. */
 function settingRefs(text) {
-  return text.replace(/`?#([\w.]+)#`?/g, '`$1`');
+  return text
+    .replace(/\[([^\]]+)\]\(command:[\w.]+(?:\s[^)]*)?\)/g, '**$1**')
+    .replace(/`?#([\w.]+)#`?/g, '`$1`');
 }
 
 function defaultCell(value) {

@@ -21,6 +21,7 @@ import {
   requiresConsent,
 } from './aiProvider';
 import { createAiProvider, MODEL_SETTING, ollamaProvider } from './providers';
+import { promptForEditorModelOnce } from './modelPicker';
 import {
   availableChatModels,
   COPILOT_CHAT_EXTENSION_ID,
@@ -213,6 +214,9 @@ export async function ensureAiReady(
     });
     if (!id) return undefined;
   }
+  // The editor's own models are the one provider with a list to choose
+  // from, so the first command asks which one to use.
+  if (id === 'vscode-lm') await promptForEditorModelOnce();
   for (;;) {
     const state = await readiness(id, context.secrets);
     if (state.ready) break;

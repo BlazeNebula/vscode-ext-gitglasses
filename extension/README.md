@@ -349,7 +349,7 @@ Every setting, generated from the extension manifest:
 | `gitglasses.ai.openai.model` | `""` | OpenAI model id, or the model name an OpenAI-compatible endpoint expects (empty = gpt-6-luna) |
 | `gitglasses.ai.gemini.model` | `""` | Gemini model id (empty = gemini-3.8-flash) |
 | `gitglasses.ai.ollama.model` | `""` | Ollama model name (empty = gemma4 when installed, otherwise the first installed model) |
-| `gitglasses.ai.vscodeLm.model` | `""` | Id, family or name of the editor language model to use (empty = the first available, preferring GitHub Copilot) |
+| `gitglasses.ai.vscodeLm.model` | `""` | Id, family or name of the editor language model to use (empty = the first available, preferring GitHub Copilot). **Select a Model…** lists the ones this editor offers. |
 | `gitglasses.ai.openai.baseUrl` | `""` | Base URL for OpenAI-compatible endpoints (empty = https://api.openai.com/v1) |
 | `gitglasses.ai.ollama.host` | `""` | Ollama server URL (empty = http://localhost:11434) |
 | `gitglasses.autolinks` | `[]` | Custom autolink patterns applied to commit messages, e.g. [{ "regex": "TICKET-(\\d+)", "urlTemplate": "https://tracker.example.com/browse/TICKET-$1" }] |
@@ -438,6 +438,7 @@ in Restricted Mode.
 | GitGlasses: Choose AI Provider… | `gitglasses.ai.chooseProvider` |  |
 | GitGlasses: Set AI API Key… | `gitglasses.ai.setApiKey` |  |
 | GitGlasses: Clear AI API Key… | `gitglasses.ai.clearApiKey` |  |
+| GitGlasses: Select Language Model… | `gitglasses.ai.selectModel` |  |
 
 #### Workspace and setup
 

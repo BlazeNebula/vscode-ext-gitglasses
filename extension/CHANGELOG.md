@@ -7,6 +7,17 @@ pre-release channel.
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-11-27
+
+### Added
+
+- Choosing the editor's language model without editing JSON. **GitGlasses:
+  Select Language Model…** asks for the vendor, then for one of its models,
+  marks the one in use, and offers the first available model again. The list
+  also opens from the `gitglasses.ai.vscodeLm.model` setting, from Home's Get
+  Started section, and on the first AI command when the setting is empty and
+  the editor offers more than one model.
+
 ## [0.5.3] - 2026-11-27
 
 ### Changed
