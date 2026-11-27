@@ -195,6 +195,13 @@ describe('editor title', () => {
     }
   });
 
+  it('orders the buttons inline blame, blame CodeLens, file history', () => {
+    const groups = new Map(title.map((entry) => [entry.command, entry.group]));
+    expect(groups.get('gitglasses.inlineBlame.show')).toBe('navigation@1');
+    expect(groups.get('gitglasses.codeLens.show')).toBe('navigation@2');
+    expect(groups.get('gitglasses.showFileHistory')).toBe('navigation@3');
+  });
+
   it('keeps the display language button out of the editor title', () => {
     expect(byCommand.has('gitglasses.selectDisplayLanguage')).toBe(false);
     expect(byCommand.has('gitglasses.showFileHistory')).toBe(true);

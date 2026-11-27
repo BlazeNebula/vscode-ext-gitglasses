@@ -7,6 +7,17 @@ pre-release channel.
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-11-27
+
+### Changed
+
+- Blame toggle icons. Inline blame carries the code icon and the blame CodeLens
+  a location pin, so neither button reuses the eye that Home's Toggle File
+  Blame shows. Both buttons that turn a surface off use the slashed circle.
+
+- Editor title order. Inline blame, the blame CodeLens and the file history
+  button now sit left to right in that order.
+
 ## [0.5.2] - 2026-11-27
 
 ### Added
