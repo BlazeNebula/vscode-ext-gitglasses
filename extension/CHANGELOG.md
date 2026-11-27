@@ -5,6 +5,21 @@ All notable changes to GitGlasses are listed here. The format follows
 even minor version (0.2.x) are stable; odd minor versions (0.3.x) ship on the
 pre-release channel.
 
+## [0.5.6] - 2026-11-27
+
+### Changed
+
+- Get Started puts the common actions first: **Show Commit Graph**, **Show
+  Visual File History**, **Search Commits…**, then the three blame switches.
+  Each switch keeps one icon and only its text moves between **Show …** and
+  **Hide …**; **Show File Blame** / **Hide File Blame** reads the active
+  editor's gutter mode, so it names the state it changes.
+
+### Removed
+
+- **Dismiss** in Get Started. Dismissing hid the section with no way back, so
+  the section now stays.
+
 ## [Unreleased]
 
 ## [0.5.5] - 2026-11-27

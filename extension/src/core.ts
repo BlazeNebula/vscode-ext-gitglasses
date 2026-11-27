@@ -218,7 +218,7 @@ export function createCore(context: vscode.ExtensionContext, deps: CoreDeps): Co
   const worktreesView = new WorktreesViewProvider(engine, repos, context.workspaceState);
   const branchesView = new BranchesViewProvider(engine, repos, refsModel);
   branchesView.setPrChipProvider(prChips);
-  const homeView = new HomeViewProvider(engine, repos, launchpad, context.globalState);
+  const homeView = new HomeViewProvider(engine, repos, launchpad, fileAnnotations);
   const views: Record<string, ViewBase> = {
     'gitglasses.views.home': homeView,
     'gitglasses.views.worktrees': worktreesView,
@@ -586,7 +586,7 @@ export function createCore(context: vscode.ExtensionContext, deps: CoreDeps): Co
     vscode.commands.registerCommand('gitglasses.disconnectIntegration', () =>
       integrations.disconnectIntegration(),
     ),
-    ...registerHomeCommands(engine, repos, homeView, context.globalState),
+    ...registerHomeCommands(engine, repos, homeView),
     new ModeController(lineBlame, fileAnnotations, codeLens),
     registerStartWork(integrations, engine, repos),
     ...registerLaunchpad(launchpad, integrations),

@@ -17,12 +17,12 @@ import {
   branchCardDescription,
   branchCardTitle,
   glimpsePrs,
-  showGetStarted,
 } from './homeLogic';
 import { conflictLabel } from '../model/conflictLogic';
 import { allowedDespiteConflicts } from '../commands/conflictGuard';
 import * as sync from '../sync/syncCommands';
 import { t } from '../system/l10n';
+import type { FileAnnotationsController } from '../annotations/fileAnnotations';
 
 const REFRESH_DEBOUNCE_MS = 300;
 
@@ -35,8 +35,6 @@ const BRANCH_ACTIONS: Record<BranchAction, { command: string; icon: string }> = 
   switchBranch: { command: 'gitglasses.home.switchBranch', icon: 'arrow-swap' },
   createBranch: { command: 'gitglasses.home.createBranch', icon: 'add' },
 };
-
-export const GET_STARTED_DISMISSED_KEY = 'gitglasses.home.getStartedDismissed';
 
 function sectionNode(
   label: string,
@@ -124,7 +122,7 @@ export class HomeViewProvider extends ViewBase {
     engine: EngineClient,
     repos: RepositoryService,
     private readonly launchpad: LaunchpadService,
-    private readonly globalState: vscode.Memento,
+    private readonly annotations: FileAnnotationsController,
   ) {
     super(engine, repos);
     // Any repo change (HEAD, refs, index, stash, …) can move the branch card
@@ -135,6 +133,8 @@ export class HomeViewProvider extends ViewBase {
     // The get-started rows name the blame settings they flip, so a change from
     // any other surface (editor title, command palette) has to re-render them.
     this.disposables.push(
+      // The file blame row names the mode painted in the active editor.
+      this.annotations.onDidChangeActiveMode(() => this.scheduleRefresh()),
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (
           event.affectsConfiguration('gitglasses.currentLine.enabled') ||
@@ -170,9 +170,7 @@ export class HomeViewProvider extends ViewBase {
     if (status.conflicted.length > 0) nodes.push(conflictsSection(repo, status.conflicted));
     nodes.push(glimpse);
     nodes.push(...(this.extraSections?.() ?? []));
-    if (showGetStarted(this.globalState.get<boolean>(GET_STARTED_DISMISSED_KEY))) {
-      nodes.push(this.getStarted());
-    }
+    nodes.push(this.getStarted());
     return nodes;
   }
 
@@ -241,24 +239,26 @@ export class HomeViewProvider extends ViewBase {
   }
 
   private getStarted(): ViewNode {
-    // The two blame rows read the settings they flip, so the label and icon say
-    // what the click does and the section re-renders when either setting moves.
+    // The rows read the state they flip, so a label says what the click does and
+    // the section re-renders when a setting or the active file's mode moves.
     const config = vscode.workspace.getConfiguration('gitglasses');
     const inline = config.get<boolean>('currentLine.enabled', true);
     const codeLens = config.get<boolean>('codeLens.enabled', true);
+    const fileBlame = this.annotations.activeMode() === 'blame';
     return sectionNode(t('Get Started'), 'star', [
       actionNode(t('Show Commit Graph'), 'git-branch', 'gitglasses.showGraph'),
-      inline
-        ? actionNode(t('Hide Inline Blame'), 'circle-slash', 'gitglasses.inlineBlame.hide')
-        : actionNode(t('Show Inline Blame'), 'code', 'gitglasses.inlineBlame.show'),
-      codeLens
-        ? actionNode(t('Hide Blame CodeLens'), 'circle-slash', 'gitglasses.codeLens.hide')
-        : actionNode(t('Show Blame CodeLens'), 'location', 'gitglasses.codeLens.show'),
-      actionNode(t('Toggle File Blame'), 'eye', 'gitglasses.toggleFileBlame'),
-      actionNode(t('Search Commits…'), 'search', 'gitglasses.searchCommits'),
       actionNode(t('Show Visual File History'), 'graph-scatter', 'gitglasses.showFileHistory'),
+      actionNode(t('Search Commits…'), 'search', 'gitglasses.searchCommits'),
+      inline
+        ? actionNode(t('Hide Inline Blame'), 'code', 'gitglasses.inlineBlame.hide')
+        : actionNode(t('Show Inline Blame'), 'code', 'gitglasses.inlineBlame.show'),
+      fileBlame
+        ? actionNode(t('Hide File Blame'), 'eye', 'gitglasses.toggleFileBlame')
+        : actionNode(t('Show File Blame'), 'eye', 'gitglasses.toggleFileBlame'),
+      codeLens
+        ? actionNode(t('Hide Blame CodeLens'), 'location', 'gitglasses.codeLens.hide')
+        : actionNode(t('Show Blame CodeLens'), 'location', 'gitglasses.codeLens.show'),
       actionNode(t('Select Language Model…'), 'symbol-method', 'gitglasses.ai.selectModel'),
-      actionNode(t('Dismiss'), 'close', 'gitglasses.home.dismissGetStarted'),
       actionNode(t('Change Display Language'), 'globe', 'gitglasses.selectDisplayLanguage'),
     ]);
   }
@@ -269,12 +269,11 @@ export class HomeViewProvider extends ViewBase {
   }
 }
 
-/** Home quick-action commands (branch card children + get-started dismissal). */
+/** Home quick-action commands (the branch card's children). */
 export function registerHomeCommands(
   engine: EngineClient,
   repos: RepositoryService,
   view: HomeViewProvider,
-  globalState: vscode.Memento,
 ): vscode.Disposable[] {
   // The shared repo action, plus the card refresh every home action ends with.
   // Actions git refuses mid-conflict confirm first; push is not one of them.
@@ -351,9 +350,5 @@ export function registerHomeCommands(
         { guardConflicts: true },
       ),
     ),
-    vscode.commands.registerCommand('gitglasses.home.dismissGetStarted', async () => {
-      await globalState.update(GET_STARTED_DISMISSED_KEY, true);
-      view.refresh();
-    }),
   ];
 }

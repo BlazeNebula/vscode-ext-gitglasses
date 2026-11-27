@@ -75,6 +75,7 @@ export class FileAnnotationsController implements vscode.Disposable {
   private latestRender = new Map<string, number>();
   private disposables: vscode.Disposable[] = [];
   private disposed = false;
+  private readonly modeChanged = new vscode.EventEmitter<void>();
 
   constructor(
     private readonly blame: DocumentBlameService,
@@ -84,6 +85,7 @@ export class FileAnnotationsController implements vscode.Disposable {
     this.modes = parseStoredModes(workspaceState?.get(ANNOTATION_MODES_KEY));
     this.disposables.push(
       vscode.window.onDidChangeActiveTextEditor((editor) => {
+        this.modeChanged.fire();
         if (editor) void this.render(editor);
       }),
       vscode.window.onDidChangeVisibleTextEditors((editors) => {
@@ -116,6 +118,7 @@ export class FileAnnotationsController implements vscode.Disposable {
     if (mode === 'off') this.modes.delete(uriKey);
     else this.modes.set(uriKey, mode);
     this.persist();
+    this.modeChanged.fire();
   }
 
   private forget(uri: vscode.Uri): void {
@@ -129,6 +132,15 @@ export class FileAnnotationsController implements vscode.Disposable {
 
   private persist(): void {
     void this.workspaceState?.update(ANNOTATION_MODES_KEY, serializeModes(this.modes));
+  }
+
+  /** Fires when the active editor's annotation mode moves, from any surface. */
+  readonly onDidChangeActiveMode = this.modeChanged.event;
+
+  /** The mode painted in the active editor, 'off' when there is none. */
+  activeMode(): AnnotationMode {
+    const editor = vscode.window.activeTextEditor;
+    return editor ? this.getMode(editor.document.uri.toString()) : 'off';
   }
 
   /** Toggles the mode for the active editor; switching clears the other mode. */
@@ -319,6 +331,7 @@ export class FileAnnotationsController implements vscode.Disposable {
 
   dispose(): void {
     this.disposed = true;
+    this.modeChanged.dispose();
     for (const timer of this.debounceTimers.values()) clearTimeout(timer);
     this.gutterHead.dispose();
     this.gutterTail.dispose();

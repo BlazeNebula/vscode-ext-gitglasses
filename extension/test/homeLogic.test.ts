@@ -9,7 +9,6 @@ import {
   formatAheadBehind,
   formatDirtySummary,
   glimpsePrs,
-  showGetStarted,
   walkthroughTabState,
 } from '../src/home/homeLogic';
 
@@ -105,14 +104,6 @@ describe('glimpsePrs', () => {
 
   it('honors a custom limit', () => {
     expect(glimpsePrs(groups, 5)).toHaveLength(5);
-  });
-});
-
-describe('showGetStarted', () => {
-  it('shows until dismissed', () => {
-    expect(showGetStarted(undefined)).toBe(true);
-    expect(showGetStarted(false)).toBe(true);
-    expect(showGetStarted(true)).toBe(false);
   });
 });
 

@@ -65,7 +65,6 @@
   "command.gitglasses.home.pull.title": "Pull",
   "command.gitglasses.home.switchBranch.title": "Switch Branch…",
   "command.gitglasses.home.createBranch.title": "Create Branch…",
-  "command.gitglasses.home.dismissGetStarted.title": "Dismiss Get Started",
   "command.gitglasses.openWalkthrough.title": "Get Started",
   "command.gitglasses.openOnRemote.title": "Open File on Remote",
   "command.gitglasses.copyRemoteUrl.title": "Copy Remote File URL",

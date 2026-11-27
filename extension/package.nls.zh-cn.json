@@ -40,7 +40,6 @@
   "command.gitglasses.groups.import.title": "导入仓库分组…",
   "command.gitglasses.groups.open.title": "在新窗口打开仓库分组",
   "command.gitglasses.home.createBranch.title": "创建分支…",
-  "command.gitglasses.home.dismissGetStarted.title": "不再显示入门",
   "command.gitglasses.home.pull.title": "拉取",
   "command.gitglasses.home.push.title": "推送",
   "command.gitglasses.home.switchBranch.title": "切换分支…",

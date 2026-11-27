@@ -160,11 +160,6 @@ export function glimpsePrs<T>(
   return picked.slice(0, limit);
 }
 
-/** The get-started section shows until the user dismisses it. */
-export function showGetStarted(dismissed: boolean | undefined): boolean {
-  return dismissed !== true;
-}
-
 /** The walkthrough contributed in package.json, as openWalkthrough names it. */
 export const WALKTHROUGH_ID = 'gitglasses.gitglasses#gitglasses.getStarted';
 export const WALKTHROUGH_TITLE = 'Get Started with GitGlasses';
