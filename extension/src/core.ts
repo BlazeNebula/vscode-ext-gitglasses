@@ -483,7 +483,7 @@ export function createCore(context: vscode.ExtensionContext, deps: CoreDeps): Co
     // The editor owns the list of display languages and the reload that
     // applies one; the button only saves people from finding that command.
     vscode.commands.registerCommand('gitglasses.selectDisplayLanguage', () =>
-      vscode.commands.executeCommand('workbench.action.configureDisplayLanguage'),
+      vscode.commands.executeCommand('workbench.action.configureLocale'),
     ),
     vscode.commands.registerCommand('gitglasses.toggleFileBlame', () =>
       fileAnnotations.toggle('blame'),
